@@ -1,0 +1,97 @@
+# Diseño de la investigación
+
+Versión vigente (simplificada). Cómo llegamos a cada decisión está en [bitacora.md](bitacora.md), y el control de leakage en [flujo_datos.md](flujo_datos.md).
+
+## Pregunta
+
+> **¿Puede una red convolutiva que ve 12 velas semanales (~3 meses) de una acción anticipar si en las 4 semanas siguientes (~1 mes) subirá un 8% o más, acertando más seguido que si eligiera al azar?**
+
+- **Etiqueta:** 1 si Close(semana t+4) / Close(semana t) − 1 ≥ 8%; si no, 0. El 0 incluye "subió menos", "quedó igual" y "bajó".
+- **Mejor que el azar** se mide de dos formas:
+    - AUC mayor a 0,5.
+    - Precisión mayor a la proporción de 1 del período evaluado. La precisión es: de las veces que la red dice "sube 8%", cuántas efectivamente subieron. La proporción de 1 es lo que acertaría alguien eligiendo fotos al azar.
+
+**Test secundario** (el experimento que propuso el profesor): ¿mejora la predicción si la red además ve en detalle las últimas velas diarias?
+
+- Mismas fotos, etiquetas, particiones y entrenamiento.
+- Solo se agrega una segunda entrada con la foto de corto plazo, usando la API Functional de Keras.
+
+## Universo y datos
+
+- **77 empresas:** las 7 de mayor volumen negociado en dólares en 2005 de cada uno de los 11 sectores GICS, tomadas de los miembros actuales del S&P 500. Se usa una sola clase de acción por empresa.
+- **Justificación:**
+    - El usuario del modelo es un inversor sin conocimientos de finanzas, que empieza por las empresas grandes y conocidas.
+    - 7 por sector da variedad sin que domine ninguna industria.
+    - Medir el volumen en 2005 evita usar información del período de estudio.
+- **Datos:** velas semanales ajustadas de `yfinance`, de 2005 a octubre de 2026. Cada vela lleva la fecha del viernes en que cierra.
+
+## Fotos
+
+- **Cortes cada 16 semanas** (12 de foto + 4 de horizonte), en las mismas fechas para todas las empresas. Ninguna foto comparte velas con otra, ni de la imagen ni del horizonte.
+- **Imagen de 72×64 px**, dibujada píxel por píxel con numpy:
+    - Fondo blanco.
+    - Vela que sube: borde negro e interior blanco. Vela que baja: negra rellena.
+    - Mecha de 1 px. Cada vela ocupa 6 px de ancho: 5 de cuerpo + 1 de separación.
+    - Volumen en gris, en las 12 filas de abajo. Sin ejes, fechas ni nombre de la empresa.
+- **Escala:** el mínimo y el máximo salen solo de las 12 velas de la foto. Nada del horizonte entra a la imagen.
+- **Píxeles:** se guardan en PNG (0–255) y se pasan a 0–1 al cargarlos para entrenar (dividir por 255).
+
+## Dataset generado
+
+| Bloque | Rol | Fechas de corte | Fotos | % de etiqueta 1 |
+|---|---|---|---|---|
+| cv1 2006–2009 | Cross validation | 13 | 1.001 | 11,8% |
+| cv2 2010–2013 | Cross validation | 14 | 1.078 | 5,2% |
+| cv3 2014–2017 | Cross validation | 13 | 1.001 | 11,1% |
+| cv4 2018–2022 | Cross validation | 16 | 1.232 | 9,6% |
+| test 2023–2026 | Test final | 12 | 924 | 21,2% |
+| **Total** | | **68** | **5.236** | |
+
+Carpetas:
+
+```
+dataset/
+  imagenes/
+    cv1_2006-2009/   0/  1/
+    cv2_2010-2013/   0/  1/
+    cv3_2014-2017/   0/  1/
+    cv4_2018-2022/   0/  1/
+    test_2023-2026/  0/  1/
+  imagenes.zip      (para descomprimir en Colab)
+  manifest.csv      (ticker, empresa, sector, fecha_corte, bloque, ret_4sem, etiqueta, archivo, huella)
+  ejemplos.png
+```
+
+Se genera con [notebooks/01_dataset_yfinance.ipynb](../notebooks/01_dataset_yfinance.ipynb).
+
+## Evaluación
+
+- **Cross validation (2006–2022):** 4 vueltas. En cada una, un bloque es validación y los otros 3 son train.
+    - Sirve para elegir épocas y arquitectura, y para comparar el modelo A contra el B.
+    - En algunas vueltas el modelo se entrena con años posteriores a los que valida, así que la CV no se usa para responder "¿gano plata?".
+- **Test final (2023–2026):** se reentrena con todo 2006–2022 y se evalúa una sola vez. Es el resultado principal: entrenar con el pasado y predecir el futuro.
+- **Métricas:**
+    - AUC, con intervalo de confianza por bootstrap.
+    - Precisión frente a la proporción de 1 **de cada bloque**.
+    - Matriz de confusión.
+    - Retorno promedio de las fotos elegidas por el modelo frente a comprar todas.
+- **Desbalance:** las clases están entre 5% y 21% de etiquetas 1, así que se entrena con pesos por clase. No se usa accuracy, porque decir siempre 0 acertaría entre el 79% y el 95% de las veces.
+- **A contra B:** 5 semillas por modelo, diferencia de AUC sobre las mismas fotos y test de McNemar sobre los casos donde no coinciden.
+
+## Benchmark y controles
+
+| Tipo | Referencia |
+|---|---|
+| Interno | Predecir siempre 0 · azar (AUC 0,5) · comprar siempre · regresión logística con datos simples de la foto (retorno y volatilidad de las 12 semanas, posición del último cierre dentro del rango) |
+| Externo | Jiang, Kelly y Xiu (2023), *Journal of Finance* · réplica de BSIC (2026): AUC 0,517 con 20 acciones grandes de EE.UU. y partición temporal |
+| Control de leakage | Entrenar con las etiquetas mezcladas al azar tiene que dar un AUC de ~0,5 |
+
+**Expectativa:** un AUC entre 0,50 y 0,55. Si da 0,70 o más, primero se busca leakage.
+
+## Limitaciones
+
+- **Sesgo de supervivencia:** solo entran empresas que hoy siguen en el índice. Faltan las que quebraron o se hundieron (por ejemplo Lehman en 2008 o SVB en 2023), cuyas fotos serían 0. El dataset sobreestima los 1 y casi no muestra caídas que terminan mal. El efecto pesa más en 2006–2009 y en el sector financiero.
+- **Umbral fijo de 8%:** las acciones volátiles tienen muchos más 1 que las tranquilas (de 0% en PepsiCo a 32% en Amazon), y la foto normalizada no muestra esa diferencia.
+- **Cambio de régimen:** el test tiene el doble de 1 que el desarrollo, por el mercado alcista de 2023–2026.
+- **Correlación con el mercado:** las fotos de una misma fecha no son independientes.
+- **Validez externa:** los resultados valen para acciones grandes de EE.UU. entre 2006 y 2026.

@@ -1,0 +1,15 @@
+# Dataset, imágenes generadas y modelos: viven en Google Drive, no en GitHub
+dataset/
+data/
+imagenes/
+models/
+*.zip
+*.h5
+*.keras
+
+# Python / Jupyter
+__pycache__/
+*.pyc
+.ipynb_checkpoints/
+.venv/
+venv/

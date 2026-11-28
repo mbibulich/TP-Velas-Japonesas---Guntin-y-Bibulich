@@ -1,0 +1,37 @@
+# Parámetros del TP (versión simplificada). Los mismos valores están en
+# notebooks/01_dataset_yfinance.ipynb; si se cambian, cambiarlos en los dos lados.
+
+universo:
+  indice: "S&P 500 (miembros actuales, una clase de acción por empresa)"
+  empresas_por_sector: 7          # 11 sectores x 7 = 77 empresas
+  criterio: "volumen_en_dolares_mediano"
+  anio_seleccion: 2005            # año anterior al período: no usa info del período
+
+datos:
+  fuente: "yfinance, velas semanales ajustadas"
+  inicio: "2005-01-01"
+  fin: "2026-11-01"
+  primer_corte: "2006-01-01"
+
+foto:
+  velas: 12                       # semanales (~3 meses)
+  px_por_vela: 6                  # cuerpo de 5 px + 1 px de separación
+  alto_px: 64                     # 51 filas de precio + 1 libre + 12 de volumen
+  fondo: "blanco"
+  vela_sube: "borde negro, interior blanco"
+  vela_baja: "negra rellena"
+  escala: "mín y máx de las 12 velas de la foto (nada del horizonte)"
+
+etiqueta:
+  horizonte_velas: 4              # semanales (~1 mes)
+  umbral: 0.08                    # 1 si Close(t+4) / Close(t) - 1 >= 8%
+
+cortes:
+  paso_velas: 16                  # 12 + 4: ninguna foto comparte velas
+
+bloques:
+  cv1_2006-2009:  ["2006-01-01", "2009-12-31"]
+  cv2_2010-2013:  ["2010-01-01", "2013-12-31"]
+  cv3_2014-2017:  ["2014-01-01", "2017-12-31"]
+  cv4_2018-2022:  ["2018-01-01", "2022-12-31"]
+  test_2023-2026: ["2023-01-01", "2026-12-31"]   # test final, se usa una sola vez
