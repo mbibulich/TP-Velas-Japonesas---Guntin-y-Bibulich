@@ -58,7 +58,8 @@ drive.mount('/content/drive')
 %cd tp-velas
 !pip install -q -r requirements.txt
 
-DATA_DIR = '/content/drive/MyDrive/TP Final - Velas Japonesas/data'
+import glob  # la carpeta del TP no está en la raíz de MyDrive: se busca
+DATA_DIR = glob.glob('/content/drive/MyDrive/**/TP Final - Velas Japonesas/dataset', recursive=True)[0]
 ```
 
 Si el repo es privado, Colab necesita un token de GitHub para clonarlo. Otra opción es hacer el repo público.
