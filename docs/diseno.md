@@ -32,9 +32,9 @@ Versión vigente (simplificada). Cómo llegamos a cada decisión está en [bitac
     - Fondo blanco.
     - Vela que sube: borde negro e interior blanco. Vela que baja: negra rellena.
     - Mecha de 1 px. Cada vela ocupa 6 px de ancho: 5 de cuerpo + 1 de separación.
-    - Volumen en gris, en las 12 filas de abajo. Sin ejes, fechas ni nombre de la empresa.
+    - Sin volumen: los 64 px de alto se usan para el precio, porque nos interesa solo dónde se ubican las velas. Sin ejes, fechas ni nombre de la empresa.
 - **Escala:** el mínimo y el máximo salen solo de las 12 velas de la foto. Nada del horizonte entra a la imagen.
-- **Píxeles:** se guardan en PNG (0–255) y se pasan a 0–1 al cargarlos para entrenar (dividir por 255).
+- **Píxeles:** se guardan en PNG con solo dos valores (0 = negro, 255 = blanco) y se pasan a 0–1 al cargarlos para entrenar (dividir por 255).
 
 ## Dataset generado
 

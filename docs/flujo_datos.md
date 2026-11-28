@@ -52,8 +52,8 @@ flowchart LR
 | | |
 |---|---|
 | **Entrada** | 1 imagen de 72×64 px, 1 canal, valores de 0 a 1 |
-| **Qué lee** | La forma de 12 velas semanales y su volumen, hasta *t* |
-| **Qué NO lee** | Empresa, sector, fecha, precio en dólares, nada posterior a *t* |
+| **Qué lee** | La forma y la ubicación de 12 velas semanales, hasta *t* |
+| **Qué NO lee** | Volumen, empresa, sector, fecha, precio en dólares, nada posterior a *t* |
 | **Salida** | Probabilidad de que la acción suba 8% o más en las 4 semanas siguientes |
 | **Decisión** | "Comprar" si la probabilidad supera un corte elegido en la cross validation |
 | **Se compara contra** | La etiqueta real (0/1) |

@@ -419,3 +419,187 @@ Los números salen de precios diarios ajustados de Yahoo Finance (`yfinance`), d
 - **Con el umbral fijo, la tasa de 1 depende de la empresa:** va de 0% (PepsiCo) a 32% (Amazon), y de 5,7% (consumo básico) a 14,9% (consumo discrecional). Era lo esperable con un % fijo; queda como limitación.
 - **Error detectado y corregido:** GOOG y GOOGL (dos clases de acción de Alphabet) daban 26 fotos idénticas. Ahora se deja una sola clase por empresa, y el código verifica que no haya imágenes repetidas.
 - Ejemplos de fotos generadas: `docs/img/ejemplos_fotos.png`.
+
+---
+
+## Etapa 15 — Justificación del dataset: empresas, imágenes, carpetas y cross validation
+
+Antes de generar el dataset definitivo dejamos por escrito por qué cada decisión es la que es.
+
+### 15.1 ¿Por qué 77 empresas?
+
+**El punto de partida: cuántas fotos da cada empresa.** Ninguna foto puede compartir velas con otra, así que cada foto ocupa 16 semanas (12 de imagen + 4 de horizonte). Eso da 52 / 16 ≈ **3,25 fotos por empresa por año**. Con 2006 a octubre de 2026 son **68 fechas de corte**, así que cada empresa aporta como mucho 68 fotos. La cantidad total de fotos depende casi solo de cuántas empresas usemos.
+
+**Lo que necesitábamos:**
+
+1. **Suficientes fotos para entrenar una CNN chica.** Como referencia, el ejemplo de Chollet de perros y gatos entrena con 2.000 imágenes. Con 77 empresas tenemos 5.236 fotos: entre 3.080 y 3.310 para entrenar en cada vuelta de la cross validation, y 4.312 para el modelo final.
+2. **Un test que permita sacar conclusiones.** Con 924 fotos de test y ~20% de etiquetas 1, el margen de error del AUC es de alrededor de ±0,05. Con muchas menos empresas (por ejemplo 30, unas 360 fotos de test), el margen sería de ±0,08 o más, y un AUC de 0,55 (lo esperable según el benchmark) no se podría distinguir del azar.
+3. **Variedad sin que domine una industria.** El S&P 500 tiene 11 sectores GICS. Tomar la misma cantidad de cada uno garantiza un dataset balanceado por industria.
+4. **Un tamaño manejable en Colab.** Bajar datos, dibujar fotos y entrenar varias veces (4 vueltas de CV × 2 modelos × 5 semillas) tiene que entrar en el tiempo y la memoria de Colab.
+
+**Por qué 7 por sector, y no otro número:**
+
+- 7 × 11 = **77**: cumple los puntos 1 y 2, que era lo que buscábamos (~75).
+- **Con menos** (por ejemplo 5 por sector = 55), el test bajaba a ~660 fotos y el margen de error subía a ±0,06.
+- **Con más** (10 o más por sector), entran empresas cada vez menos negociadas y menos conocidas, que se alejan del inversor que imaginamos. También crece el tiempo de cómputo, y algunos sectores, como inmobiliario, tienen pocas empresas con datos desde 2005.
+- **Por qué no todo el S&P 500** (~400 empresas con datos desde 2005, ~27.000 fotos): daría más datos, pero incluye empresas chicas y poco líquidas, multiplica el tiempo de descarga y de entrenamiento, y para un trabajo de clase no cambia la lógica del experimento.
+- El número es un parámetro del notebook (`N_POR_SECTOR`). Si hiciera falta más datos, se puede subir sin cambiar nada más.
+
+### 15.2 ¿Cómo se eligen las 77?
+
+| Paso | Qué hace | Por qué |
+|---|---|---|
+| 1. Lista actual del S&P 500 (Wikipedia) | Parte de ~500 empresas grandes de EE.UU., cada una con su sector GICS | Un criterio objetivo (lo define un comité) y el lugar donde empezaría un inversor sin conocimientos de finanzas |
+| 2. Datos desde principios de 2005 | Quedan solo las empresas con al menos 200 días de datos en 2005 y el primer dato antes del 15/01/2005 | Cada empresa tiene que estar presente en todo el período, incluso en el primer bloque |
+| 3. Una sola clase de acción por empresa | Si una empresa cotiza con dos clases (GOOG y GOOGL), queda la más negociada | Dos clases de la misma empresa dan la misma foto dos veces: lo detectamos al probar el código (26 fotos idénticas) |
+| 4. Volumen negociado en dólares de 2005 | Mediana diaria de precio × cantidad de acciones operadas, con precios sin ajustar | Mide liquidez real: qué tan fácil es comprar y vender. La mediana no se deja llevar por días raros |
+| 5. Las 7 con más volumen de cada sector | 7 × 11 = 77 empresas | Balance por industria con las empresas más líquidas de cada una |
+
+**Por qué volumen negociado y por qué 2005:**
+
+- Es la medida que le importa a un inversor común: poder entrar y salir al precio de mercado.
+- Se mide en 2005, el año anterior al primer corte. Así la selección no usa nada de lo que pasa en el período estudiado.
+- Si eligiéramos por tamaño de hoy, entrarían las ganadoras de los últimos 20 años, como Nvidia o Tesla, que en 2005 eran chicas. Eso inflaría las subas con información del futuro.
+
+**Alternativas descartadas** (ver etapa 10):
+
+- Facturación (Fortune 500): hay que armar la lista a mano y queda desbalanceada por sector.
+- Miembros del S&P 100 en 2011: hay que reconstruir la lista histórica.
+- Muestra al azar: entran empresas poco conocidas.
+- Las más grandes de hoy: usa información del futuro.
+
+**Limitaciones de este criterio:**
+
+- **Sesgo de supervivencia:** partimos de la lista actual, así que faltan empresas que quebraron o salieron del índice.
+- **Sector actual:** el sector es el de la clasificación de hoy. Por ejemplo, Alphabet figura en Comunicaciones aunque en 2005 se la consideraba tecnológica. Como el sector solo se usa para garantizar variedad, no cambia el experimento.
+
+**Las 77 empresas:**
+
+| Sector | Empresas |
+|---|---|
+| Comunicaciones | GOOGL, VZ, CMCSA, T, DIS, OMC, TTWO |
+| Consumo discrecional | EBAY, HD, AMZN, LOW, BBY, MCD, SBUX |
+| Consumo básico | WMT, MO, PG, KO, TGT, PEP, COST |
+| Energía | XOM, VLO, CVX, COP, SLB, HAL, OXY |
+| Financiero | C, BAC, AIG, GS, JPM, MS, AXP |
+| Salud | PFE, AMGN, JNJ, UNH, MRK, LLY, MDT |
+| Industriales | GE, JCI, BA, CAT, MMM, DD, RTX |
+| Tecnología | MSFT, INTC, AAPL, CSCO, QCOM, ORCL, IBM |
+| Materiales | NEM, NUE, FCX, IP, APD, LIN, PPG |
+| Inmobiliario | WY, SPG, AMT, VMRK, BXP, HST, PSA |
+| Servicios públicos | EXC, D, DUK, ETR, SO, PCG, NEE |
+
+### 15.3 ¿Por qué las imágenes se ven así?
+
+```
+ ┌──────────────── 72 px (12 velas × 6 px) ────────────────┐
+ │                                                          │  ↑
+ │   velas: 51 filas de precio                              │  51 px
+ │   (escala = mín y máx de las 12 velas de la foto)        │  ↓
+ ├──────────────────────── 1 fila libre ────────────────────┤
+ │   volumen: 12 filas, en gris                             │  12 px
+ └──────────────────────────────────────────────────────────┘
+   Total: 72 × 64 = 4.608 píxeles, 1 canal (escala de grises)
+```
+
+| Decisión | Valor | Por qué |
+|---|---|---|
+| Velas semanales | 12 velas = ~3 meses | En 3 meses buscamos una mirada de mediano plazo, y el detalle diario agrega ruido. Además lo sugirió el profesor |
+| Ancho por vela | 6 px: cuerpo de 5 + 1 de separación | Con 5 px de cuerpo, una vela hueca tiene 3 px de interior blanco y se distingue de una rellena incluso con cuerpos chicos. Con 3 px de cuerpo (como en Jiang et al.) quedaría 1 solo píxel de interior. El píxel de separación evita que las velas se peguen |
+| Mecha | 1 px, centrada | Marca el máximo y el mínimo de la semana sin tapar el cuerpo |
+| Alto de precio | 51 filas | Cada fila representa ~2% del rango de la foto: alcanza para ver cuerpos, mechas y su posición relativa |
+| Volumen | 12 filas abajo, gris (128), con su propia escala | Sigue la idea de Jiang et al. (volumen en la parte inferior). El gris lo distingue de las velas, y la escala con el máximo volumen de la foto hace que no use información de otras fotos |
+| Tamaño total | 72 × 64 px | Es lo mínimo para dibujar 12 velas con exactitud. Una imagen chica implica una red chica, más rápida de entrenar y con menos riesgo de memorizar. Es una escala similar a las imágenes de 20 días de Jiang et al. (64 × 60) |
+| Sin color | 1 canal: negro, gris y blanco | Si la vela sube o baja ya se ve por la forma (hueca o rellena). El color rojo/verde repetiría esa información y triplicaría la entrada (3 canales), con más parámetros y nada nuevo. El color es una convención para personas, no información para la red |
+| Fondo blanco, velas negras | Convención clásica en blanco y negro | Para la red da igual (es solo invertir los valores). Elegimos lo que mejor se lee en el informe |
+| Sin media móvil | — | Con 12 velas aporta poco, y es un cálculo del mismo precio que la red ya ve |
+| Sin ejes, texto, fechas ni nombre de la empresa | — | La red solo tiene que ver el patrón. La empresa y la fecha quedan en el nombre del archivo y en el manifest, que la red no lee |
+| Escala | Mín y máx de las mechas de las 12 velas | Usa solo información pasada. El techo no anticipa el futuro (etapa 13) |
+| Dibujo | Píxel por píxel con numpy | Píxeles exactos y repetibles, sin bordes suavizados ni márgenes que agreguen grises sin información |
+| Formato | PNG de 8 bits; valores 0, 128 y 255 | Al cargar para entrenar se divide por 255, y quedan en 0, 0,5 y 1, como pidió el profesor |
+
+**¿Por qué 72×64 y no 180×180, como en el ejemplo de clase?** El 180×180 del ejemplo de perros y gatos sirve para llevar fotos reales de tamaños distintos a un tamaño común. Nuestras imágenes son dibujos generados por código, así que el tamaño sale de lo que hay que dibujar:
+
+- **Alto de 64 px:** seguimos aproximadamente a Jiang, Kelly y Xiu (2023), cuyas imágenes de 20 días miden 64 px de alto.
+- **Ancho de 72 px:** 12 velas × 6 px. Cada vela tiene un cuerpo de 5 px, con la mecha de 1 px en la columna central, y 1 px de separación con la siguiente.
+- Llevarlas a 180×180 multiplicaría por 7 la cantidad de píxeles sin agregar información, y si lo hiciera Keras al cargarlas, borronearía los bordes. Por eso se cargan con `image_size=(64, 72)`, su tamaño real.
+
+### 15.4 Formato de las carpetas
+
+```
+dataset/
+  imagenes/
+    cv1_2006-2009/    0/  1/
+    cv2_2010-2013/    0/  1/
+    cv3_2014-2017/    0/  1/
+    cv4_2018-2022/    0/  1/
+    test_2023-2026/   0/  1/
+  imagenes.zip        ← la misma carpeta comprimida, para Colab
+  manifest.csv        ← una fila por foto: ticker, empresa, sector, fecha_corte, bloque, ret_4sem, etiqueta, archivo, huella
+  ejemplos.png        ← grilla para revisar a ojo
+```
+
+- **Nombre de cada archivo:** `TICKER_FECHA.png`, por ejemplo `AMZN_2018-04-13.png`. La fecha es el viernes del corte.
+- **Carpetas `0/` y `1/`:** Keras (`image_dataset_from_directory`) toma la etiqueta del nombre de la carpeta. Es el formato que vimos en clase.
+- **Una carpeta por bloque de años:** cada vuelta de la cross validation se arma juntando carpetas, sin copiar fotos.
+- **Manifest:** permite rastrear cada foto (de qué empresa y fecha es, cuánto subió) y contar fotos por empresa, sector o bloque. La red no lo lee.
+- **Zip:** leer miles de archivos chicos desde Drive en Colab es muy lento. Se descomprime en el disco de Colab al empezar y carga en segundos.
+- **El dataset no va a GitHub:** pesa y se puede regenerar con el notebook. Vive en Drive, y GitHub guarda el código y la documentación.
+
+### 15.5 Cross validation
+
+**Los bloques:**
+
+| Bloque | Contexto | Fechas de corte | Fotos | % de etiqueta 1 |
+|---|---|---|---|---|
+| cv1 2006–2009 | Crisis financiera | 13 | 1.001 | 11,8% |
+| cv2 2010–2013 | Recuperación | 14 | 1.078 | 5,2% |
+| cv3 2014–2017 | Mercado calmo | 13 | 1.001 | 11,1% |
+| cv4 2018–2022 | COVID y suba de tasas | 16 | 1.232 | 9,6% |
+| test 2023–2026 | Mercado alcista, boom IA | 12 | 924 | 21,2% |
+
+**Por qué estos cortes:**
+
+- Los 17 años de desarrollo (2006–2022) se dividen en 4 bloques de tamaño parecido (4, 4, 4 y 5 años), y cada uno cae en un contexto económico distinto.
+- El test son los ~4 años más recientes: es "cortar las últimas velas", como propuso el profesor.
+
+**Cómo se usa:**
+
+| Vuelta | Train | Validación |
+|---|---|---|
+| 1 | cv2 + cv3 + cv4 | cv1 |
+| 2 | cv1 + cv3 + cv4 | cv2 |
+| 3 | cv1 + cv2 + cv4 | cv3 |
+| 4 | cv1 + cv2 + cv3 | cv4 |
+| Final | cv1 + cv2 + cv3 + cv4 | **test** (una sola vez) |
+
+1. Las 4 vueltas sirven para decidir: cuántas épocas entrenar, qué arquitectura usar, qué corte de probabilidad usar para decir "comprar", y si el modelo B mejora al A. Cada foto de 2006–2022 se valida exactamente una vez.
+2. Se informa el resultado de cada bloque por separado, para ver si el modelo funciona igual en una crisis que en un mercado calmo.
+3. Con todo decidido, se entrena con los 4 bloques juntos y se evalúa **una sola vez** en el test. Ese es el resultado principal: entrenar con el pasado y predecir el futuro.
+
+**Por qué así y no de otra forma:**
+
+- **Por qué por bloques de años y no fotos al azar:** las acciones de una misma semana se mueven juntas (71% de las veces en la misma dirección). Si una semana quedara repartida entre train y validación, el modelo leería el mercado de esa semana en vez del patrón.
+- **Por qué no hace falta margen entre bloques:** los cortes van cada 16 semanas (12 + 4). La primera foto de un bloque empieza después del horizonte de la última foto del bloque anterior, así que no hay velas compartidas en los bordes.
+- **Por qué hay un test aparte:** en la CV algunas vueltas entrenan con años posteriores a los que validan (por ejemplo, la vuelta 1 valida 2006–2009 con datos de 2010–2022). Sirve para comparar y elegir, pero no simula el uso real. Por eso la pregunta "¿esto sirve para invertir?" se responde solo con el test.
+- **Por qué no se toca el test durante el desarrollo:** si se probaran variantes contra el test, se elegiría la que mejor le va por casualidad, y el resultado quedaría inflado.
+- **Diferencias de % de 1 entre bloques** (de 5% a 21%): cada bloque se evalúa contra su propia proporción de 1, y se entrena con pesos por clase.
+
+---
+
+## Etapa 16 — Sacamos el volumen de las imágenes
+
+**Qué planteamos.** Las imágenes tenían el volumen semanal como barras grises en las 12 filas de abajo (ver 15.3). Decidimos sacarlo.
+
+**Decisión.** La imagen muestra **solo las velas**. Los 64 px de alto se usan para el precio, y los píxeles quedan en dos valores: negro y blanco.
+
+**Por qué.**
+
+- Nuestra pregunta es si **la ubicación y la forma de las velas** anticipan una suba. El volumen es otra fuente de información que no buscamos estudiar.
+- Puede agregar ruido: en una imagen chica, las barras de volumen compiten con las velas por la atención de la red, y con ~5.000 fotos conviene que el modelo se concentre en una sola cosa.
+- Las velas ganan resolución vertical: de 51 a 64 filas de precio, así que cada fila representa ~1,6% del rango de la foto en vez de ~2%.
+- La imagen queda más simple y fácil de explicar: blanco y negro, sin grises.
+
+**Por qué no la otra opción.** Jiang et al. sí incluyen el volumen. Lo dejamos como posible extensión (comparar con y sin volumen) si sobra tiempo, pero no forma parte del diseño principal.
+
+**Efecto en el dataset:** la cantidad de fotos (5.236) y las etiquetas no cambian, porque el volumen no interviene en la etiqueta. Se volvió a correr el notebook y todos los chequeos pasan.

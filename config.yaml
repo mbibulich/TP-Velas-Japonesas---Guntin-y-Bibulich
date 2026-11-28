@@ -16,7 +16,8 @@ datos:
 foto:
   velas: 12                       # semanales (~3 meses)
   px_por_vela: 6                  # cuerpo de 5 px + 1 px de separación
-  alto_px: 64                     # 51 filas de precio + 1 libre + 12 de volumen
+  alto_px: 64                     # todo el alto para el precio
+  volumen: false                  # sin volumen: solo la ubicación de las velas
   fondo: "blanco"
   vela_sube: "borde negro, interior blanco"
   vela_baja: "negra rellena"
