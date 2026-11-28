@@ -62,7 +62,7 @@ dataset/
   ejemplos.png
 ```
 
-Se genera con [notebooks/01_dataset_yfinance.ipynb](../notebooks/01_dataset_yfinance.ipynb).
+Se genera con [notebooks/01_seleccion_y_datos.ipynb](../notebooks/01_seleccion_y_datos.ipynb).
 
 ## Evaluación
 

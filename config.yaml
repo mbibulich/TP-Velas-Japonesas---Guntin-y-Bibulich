@@ -1,5 +1,5 @@
 # Parámetros del TP (versión simplificada). Los mismos valores están en
-# notebooks/01_dataset_yfinance.ipynb; si se cambian, cambiarlos en los dos lados.
+# notebooks/01_seleccion_y_datos.ipynb; si se cambian, cambiarlos en los dos lados.
 
 universo:
   indice: "S&P 500 (miembros actuales, una clase de acción por empresa)"

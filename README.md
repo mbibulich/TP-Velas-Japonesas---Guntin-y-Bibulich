@@ -2,10 +2,10 @@
 
 Trabajo final de Ciencia de Datos (Guntin y Bibulich). Una red convolutiva mira 12 velas semanales (~3 meses) de una acción del S&P 500 y estima si en las 4 semanas siguientes subirá **un 8% o más**.
 
+- Para generar el dataset: [notebooks/01_seleccion_y_datos.ipynb](notebooks/01_seleccion_y_datos.ipynb)
 - Diseño vigente: [docs/diseno.md](docs/diseno.md)
 - Cómo llegamos a ese diseño: [docs/bitacora.md](docs/bitacora.md)
 - Qué entra y qué sale del modelo, y control de leakage: [docs/flujo_datos.md](docs/flujo_datos.md)
-- Para generar el dataset: [notebooks/01_dataset_yfinance.ipynb](notebooks/01_dataset_yfinance.ipynb)
 
 ## Estructura
 
@@ -13,35 +13,55 @@ Trabajo final de Ciencia de Datos (Guntin y Bibulich). Una red convolutiva mira 
 TP-Velas-Japonesas/
 ├── README.md
 ├── requirements.txt
-├── config.yaml                      # parámetros (velas, umbral, bloques, empresas)
-├── .gitignore
+├── config.yaml                 # todos los parámetros (período, ventana, horizonte, empresas…)
 ├── docs/
-│   ├── diseno.md                    # pregunta, dataset, evaluación, benchmark, limitaciones
-│   ├── bitacora.md                  # log de decisiones para el informe
-│   ├── flujo_datos.md               # entrada/salida del modelo y control de leakage
-│   └── img/ejemplos_fotos.png       # grilla de fotos de ejemplo
-├── src/                             # código reutilizable (.py) que importan los notebooks
-├── notebooks/                       # notebooks que se corren en Colab
-│   └── 01_dataset_yfinance.ipynb    # selección de empresas, datos, fotos y chequeos
-└── dataset/                         # NO va a GitHub: vive en Google Drive (ver abajo)
+│   ├── diseno.md               # pregunta, definiciones, dataset, evaluación, benchmark
+│   ├── bitacora.md             # log de decisiones para el informe
+│   ├── flujo_datos.md          # entrada/salida del modelo y control de leakage
+│   └── img/                    # figuras de los docs
+├── src/                        # código reutilizable (.py), lo importan los notebooks
+│   ├── seleccion.py            # elige las empresas (7 por sector, volumen 2005)
+│   ├── datos.py                # descarga OHLCV con yfinance
+│   ├── etiquetas.py            # cortes de las fotos y etiqueta
+│   ├── imagenes.py             # dibuja foto larga y corta (solo con las velas de la foto)
+│   ├── modelos.py              # CNN A y CNN B (Keras Functional)
+│   └── evaluacion.py           # CV por bloques, test final, métricas, benchmark
+├── notebooks/                  # notebooks cortos que llaman a src/ (se corren en Colab)
+│   ├── 01_seleccion_y_datos.ipynb
+│   ├── 02_dataset_imagenes.ipynb
+│   ├── 03_modelo_A.ipynb
+│   ├── 04_modelo_B.ipynb
+│   └── 05_evaluacion_benchmark.ipynb
+└── data/                       # NO va a GitHub: vive en Google Drive (ver abajo)
 ```
 
-Las carpetas `src/` y `notebooks/` se van completando a medida que avanza el trabajo (modelo A, modelo B, evaluación y benchmark).
+Los archivos de `src/` y `notebooks/` se van completando a medida que avanza el trabajo.
 
-## Cómo trabajamos: GitHub + Colab
+## Cómo trabajamos: GitHub + Drive + Colab
 
 | Qué | Dónde |
 |---|---|
-| Código (`src/`, `notebooks/`), `config.yaml` y documentación | GitHub |
-| Datos, imágenes, manifest y modelos entrenados | Google Drive (carpeta del TP) |
+| Código (`src/`, `notebooks/`), `config.yaml` y documentación (`docs/`) | GitHub |
+| Dataset (datos crudos, imágenes, manifest) y modelos entrenados | Google Drive (carpeta del TP) |
+| Bibliografía (textos/PDFs y resúmenes), informe, Colabs y transcripts | Google Drive (carpeta del TP) |
 | Ejecución (descarga, imágenes, entrenamiento) | Colab, con GPU |
-| Edición de markdown y de código liviano | La compu de cada uno o la web de GitHub |
 
 **Por qué así:** GitHub ordena el código y guarda el historial de cambios. Las imágenes y los modelos pesan demasiado para GitHub, y el cómputo lo pone Colab.
 
-### Abrir un notebook en Colab
+### Primera celda de cada notebook en Colab
 
-En Colab: *Archivo → Abrir cuaderno → GitHub*, y pegar la URL del repo. El notebook del dataset monta Google Drive y guarda ahí las fotos. La ruta se ajusta en la variable `BASE`, en la primera celda.
+```python
+from google.colab import drive
+drive.mount('/content/drive')
+
+!git clone https://github.com/mbibulich/TP-Velas-Japonesas---Guntin-y-Bibulich.git tp-velas
+%cd tp-velas
+!pip install -q -r requirements.txt
+
+DATA_DIR = '/content/drive/MyDrive/TP Final - Velas Japonesas/data'
+```
+
+Si el repo es privado, Colab necesita un token de GitHub para clonarlo. Otra opción es hacer el repo público.
 
 ### Cómo guardar cambios
 
@@ -51,6 +71,6 @@ En Colab: *Archivo → Abrir cuaderno → GitHub*, y pegar la URL del repo. El n
 
 ## Reproducibilidad
 
-- Los parámetros están en `config.yaml` y en la celda de parámetros del notebook; el resto del código no tiene números sueltos.
-- Semillas fijas para la selección de ejemplos, el entrenamiento y el bootstrap.
-- El manifest guarda, para cada foto, su empresa, su fecha de corte y su bloque, así cualquier resultado se puede rastrear hasta la foto que lo generó.
+- Todos los parámetros están en `config.yaml`; los notebooks no tienen números sueltos.
+- Semillas fijas para la selección, el entrenamiento y el bootstrap.
+- El manifest guarda, para cada foto, su fecha de corte y su bloque, así cualquier resultado se puede rastrear hasta la foto que lo generó.
