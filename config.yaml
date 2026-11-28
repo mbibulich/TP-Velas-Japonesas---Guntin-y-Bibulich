@@ -27,7 +27,9 @@ etiqueta:
   umbral: 0.08                    # 1 si Close(t+4) / Close(t) - 1 >= 8%
 
 cortes:
-  paso_velas: 16                  # 12 + 4: ninguna foto comparte velas
+  paso_velas: 16                  # 12 + 4: las fotos de una empresa no comparten velas
+  desfase_por_empresa: "0 a 15 semanas, ~5 empresas por desfase, semilla 0"
+  purga: "se descartan las fotos que cruzan el borde entre bloques"
 
 bloques:
   cv1_2006-2009:  ["2006-01-01", "2009-12-31"]

@@ -633,3 +633,34 @@ dataset/
 - Los intervalos de confianza se calculan **remuestreando fechas de corte, no fotos sueltas**, porque las fotos de una misma fecha no son independientes.
 - Cada bloque se compara siempre contra su propia proporción de 1.
 - **Idea para más adelante:** repetir el armado con la grilla de cortes corrida algunas semanas y ver si las conclusiones se mantienen.
+
+---
+
+## Etapa 18 — Cortes desfasados por empresa
+
+**Qué planteamos.** En la etapa 17 vimos que, con las 77 empresas cortadas en las mismas fechas, cada bloque tenía solo 12 a 16 "momentos de mercado". Por eso la proporción de 1 de un bloque dependía mucho de qué semanas caían los cortes. Queríamos que las fechas no fueran las mismas para todas, **sin que ninguna foto se repita ni se superponga**.
+
+**Decisión.**
+
+- **Desfase por empresa:** cada empresa arranca en una semana distinta, entre 0 y 15 semanas. Los desfases se reparten parejo (~5 empresas por desfase) y al azar con semilla fija, así el resultado es reproducible.
+- **Dentro de cada empresa:** sigue habiendo un corte cada 16 semanas (12 + 4), así que sus fotos nunca comparten velas.
+- **Purga en los bordes:** cada foto va al bloque que contiene toda su ventana (12 velas + 4 de horizonte). Las que cruzan el borde entre dos bloques se descartan.
+- No hizo falta usar velas de 2005: el dataset sigue arrancando en 2006.
+
+**Por qué la purga.** Con fechas distintas por empresa, una foto de train podría tener su horizonte en enero de 2010 mientras una foto de validación de otra empresa mira esas mismas semanas. Como las acciones se mueven juntas, la etiqueta de train delataría lo que pasó en validación. Al descartar las fotos que cruzan un borde, ningún período de tiempo queda compartido entre bloques.
+
+**Por qué esto no repite fotos.** Fotos de empresas distintas son imágenes distintas aunque se superpongan en el tiempo. Fotos de la misma empresa nunca comparten velas. El notebook lo verifica: no hay dos fotos con la misma empresa y fecha, ni fotos superpuestas de una misma empresa, ni imágenes idénticas (huella), y ningún bloque comparte semanas con el siguiente.
+
+**Resultado** (4.871 fotos; 288 purgadas, ~6%; todos los chequeos pasan):
+
+| Bloque | Semanas de corte distintas | Fotos | % de etiqueta 1 |
+|---|---|---|---|
+| cv1 2006–2009 | 193 | 929 | 17,3% |
+| cv2 2010–2013 | 194 | 934 | 10,5% |
+| cv3 2014–2017 | 194 | 934 | 9,5% |
+| cv4 2018–2022 | 246 | 1.185 | 16,1% |
+| test 2023–2026 | 185 | 889 | 16,4% |
+
+**Comprobación de estabilidad.** Repetimos el armado con otro reparto de desfases (semilla 1), y la proporción de 1 de cada bloque cambió como mucho 3,4 puntos. Antes, correr la grilla común unas semanas la movía más de 10 puntos (el test pasó de 21% a 10%). Los bloques ahora reflejan el período y no las semanas puntuales del corte.
+
+**Lo que sigue igual:** las fotos de semanas cercanas siguen correlacionadas aunque sean de empresas distintas. Por eso los intervalos de confianza se calculan remuestreando semanas, no fotos sueltas.

@@ -20,7 +20,7 @@ Qué entra al modelo, qué lee y qué esperamos que salga, y por qué ningún da
 
 ```mermaid
 flowchart LR
-    A["yfinance<br/>velas semanales ajustadas<br/>77 empresas, 2006–2026"] --> B["Corte en la semana t<br/>(cada 16 semanas,<br/>misma fecha para todas)"]
+    A["yfinance<br/>velas semanales ajustadas<br/>77 empresas, 2006–2026"] --> B["Corte en la semana t<br/>(cada 16 semanas,<br/>desfasado por empresa)"]
 
     B --> C["Velas t-11 … t"]
     B --> H["Velas t+1 … t+4"]
@@ -73,8 +73,8 @@ gantt
     Se usa una sola vez          :crit, t, 2023-01-01, 2026-10-31
 ```
 
-- Cada fecha de corte cae en un solo bloque, para todas las empresas a la vez.
-- Como los cortes van cada 16 semanas (12 + 4), no hace falta un margen entre bloques: ninguna foto comparte velas con otra.
+- Cada empresa arranca en una semana distinta (desfase de 0 a 15 semanas), así cada bloque tiene ~190 semanas de corte distintas en vez de 12 a 16.
+- Cada foto va al bloque que contiene toda su ventana (12 + 4 semanas). Las que cruzan el borde entre dos bloques se descartan (purga), así ningún período se comparte entre bloques.
 
 ## 5. Dónde podría haber leakage y cómo lo evitamos
 
@@ -83,7 +83,7 @@ gantt
 | Escala con datos futuros | Normalizar con el mín/máx de una serie más larga o que incluya el horizonte | Mín/máx solo de las 12 velas de la foto | `assert` de que la foto termina en el corte y el horizonte empieza después |
 | Fotos que comparten velas | Cortes demasiado seguidos | Cortes cada 16 semanas | `assert` de que la foto siguiente de cada empresa empieza después del horizonte de la anterior |
 | Fotos repetidas | Dos clases de acción de la misma empresa (GOOG/GOOGL) | Una sola clase por empresa | `assert` sin duplicados de empresa y fecha, y sin imágenes idénticas (huella) |
-| Factor mercado (la misma semana en train y test) | Repartir fotos al azar | Bloques por fecha | `assert` de que cada fecha está en un solo bloque |
+| Factor mercado (la misma semana en train y test) | Repartir fotos al azar, o fotos que cruzan el borde entre bloques | Bloques por fecha + purga de las fotos que cruzan un borde | `assert` de que cada fecha está en un solo bloque y de que ningún bloque comparte semanas con el siguiente |
 | Elegir empresas con información del período | Ranking de capitalización de hoy | Volumen de 2005 | El código de selección solo baja datos de 2005 |
 | Ajustar el modelo mirando el test | Probar variantes contra el test | Las variantes se comparan solo en la CV; el test se corre una vez | Registro en la bitácora |
 

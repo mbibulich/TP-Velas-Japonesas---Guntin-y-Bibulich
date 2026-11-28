@@ -27,7 +27,8 @@ Versión vigente (simplificada). Cómo llegamos a cada decisión está en [bitac
 
 ## Fotos
 
-- **Cortes cada 16 semanas** (12 de foto + 4 de horizonte), en las mismas fechas para todas las empresas. Ninguna foto comparte velas con otra, ni de la imagen ni del horizonte.
+- **Cortes cada 16 semanas por empresa** (12 de foto + 4 de horizonte), **desfasados entre empresas**: cada empresa arranca en una semana distinta (desfase de 0 a 15 semanas, ~5 empresas por desfase, repartido al azar con semilla fija). Las fotos de una misma empresa nunca comparten velas, ni de la imagen ni del horizonte.
+- **Purga en los bordes:** cada foto va al bloque que contiene toda su ventana (12 + 4 semanas). Las que cruzan el borde entre dos bloques se descartan, así ningún período de tiempo se comparte entre bloques.
 - **Imagen de 72×64 px**, dibujada píxel por píxel con numpy:
     - Fondo blanco.
     - Vela que sube: borde negro e interior blanco. Vela que baja: negra rellena.
@@ -38,16 +39,16 @@ Versión vigente (simplificada). Cómo llegamos a cada decisión está en [bitac
 
 ## Dataset generado
 
-| Bloque | Rol | Fechas de corte | Fotos | % de etiqueta 1 |
+| Bloque | Rol | Fechas de corte distintas | Fotos | % de etiqueta 1 |
 |---|---|---|---|---|
-| cv1 2006–2009 | Cross validation | 13 | 1.001 | 11,7% |
-| cv2 2010–2013 | Cross validation | 13 | 1.001 | 16,0% |
-| cv3 2014–2017 | Cross validation | 13 | 1.001 | 10,5% |
-| cv4 2018–2022 | Cross validation | 16 | 1.232 | 19,2% |
-| test 2023–2026 | Test final | 12 | 924 | 10,4% |
-| **Total** | | **67** | **5.159** | |
+| cv1 2006–2009 | Cross validation | 193 | 929 | 17,3% |
+| cv2 2010–2013 | Cross validation | 194 | 934 | 10,5% |
+| cv3 2014–2017 | Cross validation | 194 | 934 | 9,5% |
+| cv4 2018–2022 | Cross validation | 246 | 1.185 | 16,1% |
+| test 2023–2026 | Test final | 185 | 889 | 16,4% |
+| **Total** | | | **4.871** | |
 
-La primera foto usa las primeras 12 velas de 2006 (corte el 24/03/2006) y la última corta el 19/06/2026.
+Se purgaron 288 fotos (~6%) por cruzar un borde entre bloques. Con otro reparto de desfases (otra semilla), la proporción de 1 de cada bloque cambia como mucho 3,4 puntos.
 
 Carpetas:
 
@@ -73,11 +74,11 @@ Se genera con [notebooks/01_seleccion_y_datos.ipynb](../notebooks/01_seleccion_y
     - En algunas vueltas el modelo se entrena con años posteriores a los que valida, así que la CV no se usa para responder "¿gano plata?".
 - **Test final (2023–2026):** se reentrena con todo 2006–2022 y se evalúa una sola vez. Es el resultado principal: entrenar con el pasado y predecir el futuro.
 - **Métricas:**
-    - AUC, con intervalo de confianza por bootstrap (remuestreando fechas de corte, no fotos sueltas).
+    - AUC, con intervalo de confianza por bootstrap (remuestreando semanas, no fotos sueltas, porque las fotos de semanas cercanas están correlacionadas).
     - Precisión frente a la proporción de 1 **de cada bloque**.
     - Matriz de confusión.
     - Retorno promedio de las fotos elegidas por el modelo frente a comprar todas.
-- **Desbalance:** las clases están entre 10% y 19% de etiquetas 1, así que se entrena con pesos por clase. No se usa accuracy, porque decir siempre 0 acertaría entre el 81% y el 90% de las veces.
+- **Desbalance:** las clases están entre 9,5% y 17% de etiquetas 1, así que se entrena con pesos por clase. No se usa accuracy, porque decir siempre 0 acertaría entre el 83% y el 90% de las veces.
 - **A contra B:** 5 semillas por modelo, diferencia de AUC sobre las mismas fotos y test de McNemar sobre los casos donde no coinciden.
 
 ## Benchmark y controles
@@ -94,6 +95,5 @@ Se genera con [notebooks/01_seleccion_y_datos.ipynb](../notebooks/01_seleccion_y
 
 - **Sesgo de supervivencia:** solo entran empresas que hoy siguen en el índice. Faltan las que quebraron o se hundieron (por ejemplo Lehman en 2008 o SVB en 2023), cuyas fotos serían 0. El dataset sobreestima los 1 y casi no muestra caídas que terminan mal. El efecto pesa más en 2006–2009 y en el sector financiero.
 - **Umbral fijo de 8%:** las acciones volátiles tienen muchos más 1 que las tranquilas (de 1% en Southern Co. y Duke Energy a 27% en Apple y Freeport-McMoRan), y la foto normalizada no muestra esa diferencia.
-- **Pocas fechas por bloque:** las 77 empresas comparten fecha de corte, así que cada bloque tiene solo 12 a 16 "momentos de mercado". La proporción de 1 por fecha va de 0% a 75%, y la de cada bloque depende mucho de qué semanas caen los cortes.
-- **Correlación con el mercado:** las fotos de una misma fecha no son independientes.
+- **Correlación con el mercado:** las fotos de semanas cercanas no son independientes, aunque sean de empresas distintas. Los desfases reparten los cortes en ~190 semanas por bloque, pero no eliminan esta correlación.
 - **Validez externa:** los resultados valen para acciones grandes de EE.UU. entre 2006 y 2026.
