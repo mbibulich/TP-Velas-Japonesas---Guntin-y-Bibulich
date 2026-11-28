@@ -20,7 +20,7 @@ Qué entra al modelo, qué lee y qué esperamos que salga, y por qué ningún da
 
 ```mermaid
 flowchart LR
-    A["yfinance<br/>velas semanales ajustadas<br/>77 empresas, 2005–2026"] --> B["Corte en la semana t<br/>(cada 16 semanas,<br/>misma fecha para todas)"]
+    A["yfinance<br/>velas semanales ajustadas<br/>77 empresas, 2006–2026"] --> B["Corte en la semana t<br/>(cada 16 semanas,<br/>misma fecha para todas)"]
 
     B --> C["Velas t-11 … t"]
     B --> H["Velas t+1 … t+4"]
@@ -95,4 +95,4 @@ No. Con 2.178 fotos reales, el precio supera el techo de la foto el **43%** de l
 
 - **AUC de 0,70 o más:** muy por encima del benchmark (0,50–0,55). Primero se busca leakage.
 - **Entrenar con etiquetas mezcladas al azar da un AUC claramente mayor a 0,5:** hay una filtración en el proceso.
-- **Mucha diferencia entre la CV y el test final:** posible ajuste de más en desarrollo, o cambio de régimen (el test tiene el doble de 1).
+- **Mucha diferencia entre la CV y el test final:** posible ajuste de más en desarrollo, o diferencias de mercado entre períodos (la proporción de 1 va de 10% a 19% según el bloque).

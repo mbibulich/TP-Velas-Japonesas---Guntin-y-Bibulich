@@ -603,3 +603,33 @@ dataset/
 **Por qué no la otra opción.** Jiang et al. sí incluyen el volumen. Lo dejamos como posible extensión (comparar con y sin volumen) si sobra tiempo, pero no forma parte del diseño principal.
 
 **Efecto en el dataset:** la cantidad de fotos (5.236) y las etiquetas no cambian, porque el volumen no interviene en la etiqueta. Se volvió a correr el notebook y todos los chequeos pasan.
+
+---
+
+## Etapa 17 — El dataset arranca en 2006
+
+**Qué planteamos.** La primera foto usaba velas de fines de 2005 (las 12 semanas anteriores al primer corte de 2006). No hacía falta: preferimos que el dataset arranque en 2006 y que **la primera foto sean las primeras 12 velas de 2006**.
+
+**Decisión.**
+
+- Las velas semanales se bajan desde enero de 2006. La primera foto corta el 24/03/2006, y desde ahí sigue un corte cada 16 semanas hasta el 19/06/2026.
+- **2005 se sigue usando solo para elegir las empresas** (volumen negociado). Así la selección no usa información del período estudiado. Esas velas no entran a ninguna foto.
+- Nuevo chequeo automático en el notebook: ninguna foto usa velas anteriores a 2006.
+
+**Resultado** (77 empresas, 67 fechas de corte, 5.159 fotos, ninguna descartada, todos los chequeos pasan):
+
+| Bloque | Fechas | Fotos | % de etiqueta 1 |
+|---|---|---|---|
+| cv1 2006–2009 | 13 | 1.001 | 11,7% |
+| cv2 2010–2013 | 13 | 1.001 | 16,0% |
+| cv3 2014–2017 | 13 | 1.001 | 10,5% |
+| cv4 2018–2022 | 16 | 1.232 | 19,2% |
+| test 2023–2026 | 12 | 924 | 10,4% |
+
+**Lo que aprendimos con este cambio.** Al correr los cortes unas semanas, la proporción de 1 de algunos bloques cambió mucho: el test pasó de 21% a 10%, y cv2 de 5% a 16%. La causa es que las 77 empresas comparten fecha de corte, así que **cada bloque son solo 12 a 16 "momentos de mercado"**. La proporción de 1 por fecha va de 0% a 75%: si en una fecha el mercado subió fuerte, muchas empresas son 1 a la vez.
+
+**Consecuencias para la evaluación.**
+
+- Los intervalos de confianza se calculan **remuestreando fechas de corte, no fotos sueltas**, porque las fotos de una misma fecha no son independientes.
+- Cada bloque se compara siempre contra su propia proporción de 1.
+- **Idea para más adelante:** repetir el armado con la grilla de cortes corrida algunas semanas y ver si las conclusiones se mantienen.

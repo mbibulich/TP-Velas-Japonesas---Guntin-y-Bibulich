@@ -23,7 +23,7 @@ Versión vigente (simplificada). Cómo llegamos a cada decisión está en [bitac
     - El usuario del modelo es un inversor sin conocimientos de finanzas, que empieza por las empresas grandes y conocidas.
     - 7 por sector da variedad sin que domine ninguna industria.
     - Medir el volumen en 2005 evita usar información del período de estudio.
-- **Datos:** velas semanales ajustadas de `yfinance`, de 2005 a octubre de 2026. Cada vela lleva la fecha del viernes en que cierra.
+- **Datos:** velas semanales ajustadas de `yfinance`, de 2006 a octubre de 2026. Ninguna vela de 2005 entra al dataset: 2005 solo se usa para medir el volumen al elegir las empresas. Cada vela lleva la fecha del viernes en que cierra.
 
 ## Fotos
 
@@ -40,12 +40,14 @@ Versión vigente (simplificada). Cómo llegamos a cada decisión está en [bitac
 
 | Bloque | Rol | Fechas de corte | Fotos | % de etiqueta 1 |
 |---|---|---|---|---|
-| cv1 2006–2009 | Cross validation | 13 | 1.001 | 11,8% |
-| cv2 2010–2013 | Cross validation | 14 | 1.078 | 5,2% |
-| cv3 2014–2017 | Cross validation | 13 | 1.001 | 11,1% |
-| cv4 2018–2022 | Cross validation | 16 | 1.232 | 9,6% |
-| test 2023–2026 | Test final | 12 | 924 | 21,2% |
-| **Total** | | **68** | **5.236** | |
+| cv1 2006–2009 | Cross validation | 13 | 1.001 | 11,7% |
+| cv2 2010–2013 | Cross validation | 13 | 1.001 | 16,0% |
+| cv3 2014–2017 | Cross validation | 13 | 1.001 | 10,5% |
+| cv4 2018–2022 | Cross validation | 16 | 1.232 | 19,2% |
+| test 2023–2026 | Test final | 12 | 924 | 10,4% |
+| **Total** | | **67** | **5.159** | |
+
+La primera foto usa las primeras 12 velas de 2006 (corte el 24/03/2006) y la última corta el 19/06/2026.
 
 Carpetas:
 
@@ -71,11 +73,11 @@ Se genera con [notebooks/01_seleccion_y_datos.ipynb](../notebooks/01_seleccion_y
     - En algunas vueltas el modelo se entrena con años posteriores a los que valida, así que la CV no se usa para responder "¿gano plata?".
 - **Test final (2023–2026):** se reentrena con todo 2006–2022 y se evalúa una sola vez. Es el resultado principal: entrenar con el pasado y predecir el futuro.
 - **Métricas:**
-    - AUC, con intervalo de confianza por bootstrap.
+    - AUC, con intervalo de confianza por bootstrap (remuestreando fechas de corte, no fotos sueltas).
     - Precisión frente a la proporción de 1 **de cada bloque**.
     - Matriz de confusión.
     - Retorno promedio de las fotos elegidas por el modelo frente a comprar todas.
-- **Desbalance:** las clases están entre 5% y 21% de etiquetas 1, así que se entrena con pesos por clase. No se usa accuracy, porque decir siempre 0 acertaría entre el 79% y el 95% de las veces.
+- **Desbalance:** las clases están entre 10% y 19% de etiquetas 1, así que se entrena con pesos por clase. No se usa accuracy, porque decir siempre 0 acertaría entre el 81% y el 90% de las veces.
 - **A contra B:** 5 semillas por modelo, diferencia de AUC sobre las mismas fotos y test de McNemar sobre los casos donde no coinciden.
 
 ## Benchmark y controles
@@ -91,7 +93,7 @@ Se genera con [notebooks/01_seleccion_y_datos.ipynb](../notebooks/01_seleccion_y
 ## Limitaciones
 
 - **Sesgo de supervivencia:** solo entran empresas que hoy siguen en el índice. Faltan las que quebraron o se hundieron (por ejemplo Lehman en 2008 o SVB en 2023), cuyas fotos serían 0. El dataset sobreestima los 1 y casi no muestra caídas que terminan mal. El efecto pesa más en 2006–2009 y en el sector financiero.
-- **Umbral fijo de 8%:** las acciones volátiles tienen muchos más 1 que las tranquilas (de 0% en PepsiCo a 32% en Amazon), y la foto normalizada no muestra esa diferencia.
-- **Cambio de régimen:** el test tiene el doble de 1 que el desarrollo, por el mercado alcista de 2023–2026.
+- **Umbral fijo de 8%:** las acciones volátiles tienen muchos más 1 que las tranquilas (de 1% en Southern Co. y Duke Energy a 27% en Apple y Freeport-McMoRan), y la foto normalizada no muestra esa diferencia.
+- **Pocas fechas por bloque:** las 77 empresas comparten fecha de corte, así que cada bloque tiene solo 12 a 16 "momentos de mercado". La proporción de 1 por fecha va de 0% a 75%, y la de cada bloque depende mucho de qué semanas caen los cortes.
 - **Correlación con el mercado:** las fotos de una misma fecha no son independientes.
 - **Validez externa:** los resultados valen para acciones grandes de EE.UU. entre 2006 y 2026.

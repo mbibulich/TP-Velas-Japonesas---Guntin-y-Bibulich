@@ -9,9 +9,8 @@ universo:
 
 datos:
   fuente: "yfinance, velas semanales ajustadas"
-  inicio: "2005-01-01"
+  inicio: "2006-01-01"           # ninguna vela de 2005 entra al dataset
   fin: "2026-11-01"
-  primer_corte: "2006-01-01"
 
 foto:
   velas: 12                       # semanales (~3 meses)
