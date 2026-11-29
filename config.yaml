@@ -1,5 +1,5 @@
 # Parámetros del TP (versión simplificada). Los mismos valores están en
-# notebooks/01_seleccion_y_datos.ipynb; si se cambian, cambiarlos en los dos lados.
+# notebooks/dataset_12velas_bn.ipynb; si se cambian, cambiarlos en los dos lados.
 
 universo:
   indice: "S&P 500 (miembros actuales, una clase de acción por empresa)"
@@ -38,7 +38,7 @@ bloques:
   cv4_2018-2022:  ["2018-01-01", "2022-12-31"]
   test_2023-2026: ["2023-01-01", "2026-12-31"]   # test final, se usa una sola vez
 
-modelo_a:                        # notebooks/03_modelo_A.ipynb (ver docs/arquitectura.md)
+modelo_a:                        # notebooks/modelo_1_cnn_12velas_bn.ipynb (ver docs/arquitectura.md)
   semillas: [0, 1, 2, 3, 4]      # 5; subir a 10 si la variación entre semillas es comparable a las diferencias entre modelos
   lr: 0.001                      # Adam
   batch: 64
@@ -47,7 +47,7 @@ modelo_a:                        # notebooks/03_modelo_A.ipynb (ver docs/arquite
   neuronas_densa: 64             # una capa densa oculta (ReLU) antes de la salida
   pesos_por_clase: false         # primera prueba sin pesos por clase
   corte: 0.7                     # probabilidad mínima para decir "comprar" (fijado antes de correr)
-  kernels: [3]                   # kernel de la CNN propia; con [3, 5] el notebook 03 compara 3x3 y 5x5
+  kernels: [3]                   # kernel de la CNN propia; con [3, 5] el notebook del modelo compara 3x3 y 5x5
   vgg16: [12-4_bn, color]        # arquitectura aparte para comparar; no en 6-2 (la foto de 36 px es muy angosta)
   bloques:                       # bloques de la CNN propia según la ventana (como Jiang et al.)
     12-4_bn: 3

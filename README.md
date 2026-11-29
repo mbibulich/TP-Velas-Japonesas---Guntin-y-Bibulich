@@ -2,7 +2,7 @@
 
 Trabajo final de Ciencia de Datos (Guntin y Bibulich). Una red convolutiva mira 12 velas semanales (~3 meses) de una acción del S&P 500 y estima si en las 4 semanas siguientes subirá **un 8% o más**.
 
-- Para generar el dataset: [notebooks/01_seleccion_y_datos.ipynb](notebooks/01_seleccion_y_datos.ipynb)
+- Para generar el dataset: [notebooks/dataset_12velas_bn.ipynb](notebooks/dataset_12velas_bn.ipynb)
 - Diseño vigente: [docs/diseno.md](docs/diseno.md)
 - Cómo llegamos a ese diseño: [docs/bitacora.md](docs/bitacora.md)
 - Qué entra y qué sale del modelo, y control de leakage: [docs/flujo_datos.md](docs/flujo_datos.md)
@@ -29,10 +29,10 @@ TP-Velas-Japonesas/
 │   ├── modelos.py              # CNN A y CNN B (Keras Functional)
 │   └── evaluacion.py           # CV por bloques, test final, métricas, benchmark
 ├── notebooks/                  # notebooks cortos que llaman a src/ (se corren en Colab)
-│   ├── 01_seleccion_y_datos.ipynb             # dataset 12-4 b/n (principal)
-│   ├── 01b_dataset_6velas_2horizonte.ipynb    # dataset 6-2 b/n
-│   ├── 01c_dataset_color.ipynb                # dataset 12-4 color
-│   └── 03_modelo_A.ipynb                      # entrenamiento (por ahora, modelo 1)
+│   ├── dataset_12velas_bn.ipynb         # fotos de 12 velas en blanco y negro (principal)
+│   ├── dataset_12velas_color.ipynb      # las mismas fotos, en color
+│   ├── dataset_6velas_bn.ipynb          # fotos de 6 velas en blanco y negro, horizonte de 2 semanas
+│   └── modelo_1_cnn_12velas_bn.ipynb    # modelo 1: CNN propia 3×3 en 12 velas b/n
 └── data/                       # NO va a GitHub: vive en Google Drive (ver abajo)
 ```
 

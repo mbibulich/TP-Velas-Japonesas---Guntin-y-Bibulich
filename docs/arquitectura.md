@@ -1,6 +1,6 @@
 # Arquitectura del modelo A
 
-La arquitectura principal es una **CNN propia** con kernel 3×3. Como comparación aparte se prueba una red preentrenada (**VGG16**). El código está en [src/modelos.py](../src/modelos.py) y [src/evaluacion.py](../src/evaluacion.py), y se corre en [notebooks/03_modelo_A.ipynb](../notebooks/03_modelo_A.ipynb). Los valores están en `config.yaml`, en la sección `modelo_a`.
+La arquitectura principal es una **CNN propia** con kernel 3×3. Como comparación aparte se prueba una red preentrenada (**VGG16**). El código está en [src/modelos.py](../src/modelos.py) y [src/evaluacion.py](../src/evaluacion.py), y se corre en [notebooks/modelo_1_cnn_12velas_bn.ipynb](../notebooks/modelo_1_cnn_12velas_bn.ipynb). Los valores están en `config.yaml`, en la sección `modelo_a`.
 
 ## CNN propia
 

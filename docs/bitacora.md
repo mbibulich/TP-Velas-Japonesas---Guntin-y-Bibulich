@@ -694,7 +694,7 @@ dataset/
 
 **Corrección de 01c.** Ya no vuelve a elegir las empresas: redibuja en color las fotos del manifest de b/n, con sus mismas etiquetas. Reintenta las descargas, y publica en Drive solo si pasan todos los chequeos. En la primera corrida, volver a dibujar con datos recién bajados reprodujo idénticas el 97,7% de las fotos b/n (se exigía 99%), así que ahora se pinta la propia imagen b/n: la geometría es la misma por construcción y Yahoo solo define la dirección de las velas con cuerpo de 1 o 2 px, que en b/n no se distingue (11,4% de las velas; aparecen en el 75% de las fotos). **Corrido el 29/11:** 77 empresas y 4.871 fotos. Se comparó con b/n foto por foto: mismas filas del manifest, misma forma píxel por píxel en las 4.871, y la dirección de Yahoo coincidió en las 51.772 velas que se pueden comparar.
 
-**Resultado:** pendiente de correr [03_modelo_A.ipynb](../notebooks/03_modelo_A.ipynb).
+**Resultado:** pendiente de correr [modelo_1_cnn_12velas_bn.ipynb](../notebooks/modelo_1_cnn_12velas_bn.ipynb).
 
 ---
 
@@ -724,8 +724,10 @@ dataset/
 
 **Normalización.** Los PNG guardan cada píxel de 0 a 255, y se dividen por 255 para que queden entre 0 y 1, como pidió el profesor: la red aprende mejor con valores chicos. Es un número fijo, así que no usa datos y no genera leakage.
 
-**Cómo se implementó.** `src/modelos.py` (arquitecturas), `src/evaluacion.py` (CV sin early stopping, curva por época, corte de 0,7) y `notebooks/03_modelo_A.ipynb`, que suma una sección de curvas por época. La lógica del entrenamiento se probó con un modelo simulado. La red real se va a correr en Colab.
+**Cómo se implementó.** `src/modelos.py` (arquitecturas), `src/evaluacion.py` (CV sin early stopping, curva por época, corte de 0,7) y `notebooks/modelo_1_cnn_12velas_bn.ipynb`, que suma una sección de curvas por época. La lógica del entrenamiento se probó con un modelo simulado. La red real se va a correr en Colab.
 
 **Orden de las corridas.** Se empieza por el modelo 1 (CNN propia 3×3 en 12 velas b/n) con su control de etiquetas mezcladas. Los demás se activan después, con `CORRER` en el notebook 03. Se sacaron del repo los notebooks 02, 04 y 05, que eran plantillas vacías.
 
-**Resultado:** pendiente de correr [03_modelo_A.ipynb](../notebooks/03_modelo_A.ipynb).
+**Nombres.** Los notebooks pasaron a llamarse por su contenido: 01 → `dataset_12velas_bn`, 01b → `dataset_6velas_bn`, 01c → `dataset_12velas_color` y 03 → `modelo_1_cnn_12velas_bn`. En las etapas anteriores se los nombra por su número.
+
+**Resultado:** pendiente de correr [modelo_1_cnn_12velas_bn.ipynb](../notebooks/modelo_1_cnn_12velas_bn.ipynb).
