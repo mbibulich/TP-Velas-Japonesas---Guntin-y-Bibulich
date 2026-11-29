@@ -731,3 +731,11 @@ dataset/
 **Nombres.** Los notebooks pasaron a llamarse por su contenido: 01 → `dataset_12velas_bn`, 01b → `dataset_6velas_bn`, 01c → `dataset_12velas_color` y 03 → `modelo_1_cnn_12velas_bn`. En las etapas anteriores se los nombra por su número.
 
 **Resultado:** pendiente de correr [modelo_1_cnn_12velas_bn.ipynb](../notebooks/modelo_1_cnn_12velas_bn.ipynb).
+
+## Etapa 21 — Primera corrida del modelo 1 (12 velas b/n)
+
+**Resultado.** AUC de validación 0,547 / 0,562 / 0,583 / 0,610 en las 4 vueltas: promedio 0,576 (error estándar 0,014), en la época 2. Con la época elegida sin mirar la vuelta evaluada da 0,573. Después de la época 3 sobreajusta. Con el corte de 0,7 no se eligió ninguna foto.
+
+**Control.** Dio 0,456 y no 0,5. El control estaba mal diseñado: usaba una sola mezcla de etiquetas para las 5 semillas, así que eran casi el mismo experimento repetido. No permite concluir nada. Se rehace con 20 mezclas distintas.
+
+**Referencias simples** (calculadas aparte sobre las mismas fotos, con el sentido de cada regla elegido en las otras 3 vueltas): tendencia de las 12 semanas 0,587, posición del último cierre 0,584, saber solo qué empresa es (proporción de 1 de la empresa en las otras vueltas, sin ver la foto) 0,608. **La red no le gana a estas reglas.** Se probaron también la tendencia de 3 semanas (0,544) y el tamaño medio de las velas (0,459).

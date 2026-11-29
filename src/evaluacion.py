@@ -92,11 +92,11 @@ def cv_por_bloques(nombre: str, construir, X, y, meta, cfg: dict, mezclar_etique
     for bloque_val in BLOQUES_CV:
         es_val = (meta["bloque"] == bloque_val).to_numpy()
         idx_tr, idx_val = np.where(~es_val)[0], np.where(es_val)[0]
-        y_tr = y[idx_tr].copy()
-        if mezclar_etiquetas:      # control de leakage: el AUC tiene que dar ~0,5
-            y_tr = np.random.default_rng(0).permutation(y_tr)
         y_val = y[idx_val]
         for semilla in cfg["semillas"]:
+            y_tr = y[idx_tr]
+            if mezclar_etiquetas:      # control de leakage: otra mezcla por semilla; en promedio, AUC ~0,5
+                y_tr = np.random.default_rng(semilla).permutation(y_tr)
             t0 = time.time()
             modelo, P, perdida_tr = entrenar_una_vez(construir, X[idx_tr], y_tr, X[idx_val], semilla, cfg)
             segundos.append(time.time() - t0)
