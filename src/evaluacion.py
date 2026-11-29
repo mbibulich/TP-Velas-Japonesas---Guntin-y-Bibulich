@@ -194,3 +194,66 @@ def elegir_kernel(resultados: pd.DataFrame) -> str:
         return "propia_3x3"
     gana = diferencias_pareadas(resultados, referencia="propia_3x3").loc["propia_5x5", "gana_claramente"]
     return "propia_5x5" if gana else "propia_3x3"
+
+
+# ---------------------------------------------------------------- reglas simples de referencia
+
+PX_VELA = 6
+
+
+def medir_fotos(X) -> pd.DataFrame:
+    """Lee de cada foto (tinta = 1, fondo = 0; b/n o color) unas pocas medidas, en píxeles de alto.
+    En b/n no se sabe si una vela de cuerpo de 1 o 2 px subió o bajó: ahí se usa el centro del cuerpo."""
+    n, alto, ancho, canales = X.shape
+    tinta = X.max(axis=3) > 0.01
+    abre, cierra, largo = [], [], []
+    for x0 in range(0, ancho, PX_VELA):
+        cuerpo, mecha = tinta[:, :, x0], tinta[:, :, x0 + 2] | tinta[:, :, x0]
+        arriba, abajo = cuerpo.argmax(axis=1), alto - 1 - cuerpo[:, ::-1].argmax(axis=1)
+        largo.append((alto - 1 - mecha[:, ::-1].argmax(axis=1)) - mecha.argmax(axis=1))
+        fotos = np.arange(n)
+        if canales == 3:            # color invertido: el verde tiene el primer canal en 1 y el rojo en ~0,14
+            sube = X[fotos, arriba, x0, 0] > 0.5
+            c, o = np.where(sube, arriba, abajo), np.where(sube, abajo, arriba)
+        else:
+            grande = abajo - arriba >= 2
+            sube = ~tinta[fotos, np.minimum(arriba + 1, alto - 1), x0 + 1]      # hueca
+            medio = (arriba + abajo) / 2
+            c = np.where(grande, np.where(sube, arriba, abajo), medio)
+            o = np.where(grande, np.where(sube, abajo, arriba), medio)
+        abre.append(o); cierra.append(c)
+    abre, cierra, largo = (np.stack(t, axis=1) for t in (abre, cierra, largo))
+    # la fila 0 es el precio más alto: se cambia el signo para que más grande signifique más arriba
+    return pd.DataFrame({"tendencia de toda la foto": abre[:, 0] - cierra[:, -1],
+                         "posición del último cierre": -cierra[:, -1],
+                         "tendencia de las últimas 3 velas": abre[:, -3] - cierra[:, -1],
+                         "tamaño medio de las velas": largo.mean(axis=1)})
+
+
+def referencias_simples(X, y, meta) -> pd.DataFrame:
+    """AUC por vuelta de reglas de una sola variable. El sentido de cada regla ("más alto, más chance" o al
+    revés) se elige con las otras 3 vueltas. La regla de la empresa no mira la foto: usa la proporción de 1
+    que tuvo esa empresa en las otras 3 vueltas."""
+    medidas, filas = medir_fotos(X), []
+    for bloque_val in BLOQUES_CV:
+        val = (meta["bloque"] == bloque_val).to_numpy()
+        for regla in medidas.columns:
+            v = medidas[regla].to_numpy()
+            signo = 1 if roc_auc_score(y[~val], v[~val]) >= 0.5 else -1
+            filas.append({"modelo": regla, "vuelta": bloque_val, "auc": roc_auc_score(y[val], signo * v[val])})
+        tasa = pd.Series(y[~val]).groupby(meta["ticker"].to_numpy()[~val]).mean()
+        p = meta["ticker"][val].map(tasa).fillna(y[~val].mean()).to_numpy()
+        filas.append({"modelo": "qué empresa es (sin foto)", "vuelta": bloque_val, "auc": roc_auc_score(y[val], p)})
+    return pd.DataFrame(filas)
+
+
+def comparar_con_reglas(resultados: pd.DataFrame, reglas: pd.DataFrame, modelo: str) -> pd.DataFrame:
+    """AUC por vuelta del modelo y de cada regla, y cuánto le gana (o pierde) el modelo a cada regla."""
+    todo = pd.concat([resultados[resultados["modelo"] == modelo][["modelo", "vuelta", "auc"]], reglas])
+    t = todo.groupby(["modelo", "vuelta"])["auc"].mean().unstack()
+    t["auc_medio"] = t.mean(axis=1)
+    for regla in reglas["modelo"].unique():
+        d = diferencias_pareadas(todo, regla).loc[modelo]
+        t.loc[regla, "modelo_menos_regla"], t.loc[regla, "error_estandar"] = d["dif_media"], d["error_estandar"]
+        t.loc[regla, "vueltas_que_gana_el_modelo"] = d["vueltas_que_gana"]
+    return t.sort_values("auc_medio", ascending=False)
