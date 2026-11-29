@@ -100,6 +100,9 @@ def cv_por_bloques(nombre: str, construir, X, y, meta, cfg: dict, mezclar_etique
             t0 = time.time()
             modelo, P, perdida_tr = entrenar_una_vez(construir, X[idx_tr], y_tr, X[idx_val], semilla, cfg)
             segundos.append(time.time() - t0)
+            hechos, total = len(segundos), len(BLOQUES_CV) * len(cfg["semillas"])
+            print(f"    {nombre}: {hechos}/{total} entrenamientos ({bloque_val}, semilla {semilla}, {segundos[-1]:.0f} s)"
+                  f" · faltan ~{np.mean(segundos) * (total - hechos) / 60:.0f} min", flush=True)
             parametros = modelo.count_params()
             probs[(bloque_val, semilla)] = P
             for e in range(len(P)):
@@ -160,7 +163,7 @@ def resumir(resultados: pd.DataFrame, ensambles_por_modelo: dict, y, meta) -> pd
         "auc_medio": por_vuelta.mean(axis=1),
         "auc_desvio_vueltas": por_vuelta.std(axis=1),
         "auc_desvio_semillas": resultados.groupby(["modelo", "vuelta"])["auc"].std().groupby("modelo").mean(),
-        "auc_ensamble": pd.Series({k: auc_ensamble(v, y, meta).mean() for k, v in ensambles_por_modelo.items()}),
+        "auc_ensamble": pd.Series({k: auc_ensamble(v, y, meta).mean() for k, v in ensambles_por_modelo.items()}, dtype=float),
         "epoca": g["epoca"].first(),
         "compras_por_vuelta": g["compras"].mean(),
         "precision_compras": g["precision_compras"].mean(),
