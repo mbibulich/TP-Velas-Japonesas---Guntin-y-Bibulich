@@ -39,15 +39,16 @@ bloques:
   test_2023-2026: ["2023-01-01", "2026-12-31"]   # test final, se usa una sola vez
 
 modelo_a:                        # notebooks/03_modelo_A.ipynb (ver docs/arquitectura.md)
-  semillas: [0, 1, 2]            # se promedian; también se reporta el ensamble
-  lr: 0.0001                     # Adam
+  semillas: [0, 1, 2, 3, 4]      # 5; subir a 10 si la variación entre semillas es comparable a las diferencias entre modelos
+  lr: 0.001                      # Adam
   batch: 64
-  epocas_max: 60
-  paciencia: 8                   # early stopping sobre el AUC del 15% de fechas apartadas del train
-  frac_parada: 0.15              # fechas de corte del train que se apartan para el early stopping
-  dropout: 0.5                   # antes de la neurona de salida
+  epocas: 30                     # sin early stopping: siempre 30 épocas; se mira la curva por época en la CV
+  dropout: 0.3                   # un solo dropout, después del Flatten
+  neuronas_densa: 64             # una capa densa oculta (ReLU) antes de la salida
+  pesos_por_clase: false         # primera prueba sin pesos por clase
+  corte: 0.7                     # probabilidad mínima para decir "comprar" (fijado antes de correr)
   kernels: [3]                   # kernel de la CNN propia; con [3, 5] el notebook 03 compara 3x3 y 5x5
-  vgg16: [12-4_bn, color]        # no en 6-2: la foto de 36 px termina en 1 px de ancho
+  vgg16: [12-4_bn, color]        # arquitectura aparte para comparar; no en 6-2 (la foto de 36 px es muy angosta)
   bloques:                       # bloques de la CNN propia según la ventana (como Jiang et al.)
     12-4_bn: 3
     color: 3

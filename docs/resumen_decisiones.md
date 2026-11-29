@@ -57,7 +57,17 @@ Todo lo que fuimos decidiendo, en orden y con el porqué de cada cosa.
 - **Cross validation con 4 bloques:** 2006–09 (crisis), 2010–13 (recuperación), 2014–17 (mercado calmo) y 2018–22 (COVID y tasas). Sirve para decidir épocas y arquitectura, y para comparar A contra B.
 - **El dataset arranca en 2006:** la primera foto usa las primeras 12 velas de 2006. 2005 solo se usa para elegir las empresas por volumen, así la selección no usa información del período.
 - **Test final 2023–2026, usado una sola vez:** "cortar las últimas velas", como dijo el profe. Simula el uso real: aprender del pasado y predecir el futuro.
-- **Datos reales del dataset:** la proporción de 1 va de 9,5% a 17% según el bloque. Por eso usamos pesos por clase, y cada bloque se compara contra su propia proporción de 1, no contra el accuracy.
+- **Datos reales del dataset:** la proporción de 1 va de 9,5% a 17% según el bloque. Cada bloque se compara contra su propia proporción de 1, no contra el accuracy. La primera prueba es sin pesos por clase.
+
+## 7b. Arquitectura del modelo
+
+- **CNN propia:** 3 bloques de Conv 3×3 + ReLU + MaxPool 2×2 (2 bloques para 6 velas), Flatten, un dropout de 0,3, una capa densa de 64 neuronas y salida sigmoid.
+- **Por qué así:** el 3×3 es el estándar y apilado ve patrones de varias velas; el pooling 2×2 deja que la red combine velas a su manera; el Flatten conserva el orden temporal; y una sola capa densa alcanza con pocas fotos.
+- **Sin regularizadores L1/L2, solo dropout:** combinados se interfieren.
+- **Sin early stopping:** 30 épocas, y la cantidad final se elige mirando dónde se separan las curvas de train y validación.
+- **5 semillas** por modelo, para separar diferencias reales del azar.
+- **Corte de 0,7** para decir "comprar", fijado antes de correr.
+- **VGG16 preentrenada** como comparación aparte, con la misma parte densa.
 
 ## 8. Benchmark y expectativas
 
@@ -76,4 +86,4 @@ Todo lo que fuimos decidiendo, en orden y con el porqué de cada cosa.
 - **yfinance en Colab:** `GOOGLEFINANCE` no deja leer datos históricos por código.
 - **Carpetas `bloque/0` y `bloque/1`:** el formato que usa Keras, como en clase. Cada vuelta de la CV se arma juntando carpetas; el manifest permite rastrear cada foto; el dataset se guarda comprimido en Drive.
 - **GitHub para código y documentación, Drive para el dataset, Colab para ejecutar.**
-- **La bitácora (18 etapas) registra cada decisión con su porqué,** porque los profes valoran ver el proceso.
+- **La bitácora (20 etapas) registra cada decisión con su porqué,** porque los profes valoran ver el proceso.

@@ -695,3 +695,35 @@ dataset/
 **Corrección de 01c.** Ya no vuelve a elegir las empresas: redibuja en color las fotos del manifest de b/n, con sus mismas etiquetas. Reintenta las descargas, y publica en Drive solo si pasan todos los chequeos. En la primera corrida, volver a dibujar con datos recién bajados reprodujo idénticas el 97,7% de las fotos b/n (se exigía 99%), así que ahora se pinta la propia imagen b/n: la geometría es la misma por construcción y Yahoo solo define la dirección de las velas con cuerpo de 1 o 2 px, que en b/n no se distingue (11,4% de las velas; aparecen en el 75% de las fotos). **Corrido el 29/11:** 77 empresas y 4.871 fotos. Se comparó con b/n foto por foto: mismas filas del manifest, misma forma píxel por píxel en las 4.871, y la dirección de Yahoo coincidió en las 51.772 velas que se pueden comparar.
 
 **Resultado:** pendiente de correr [03_modelo_A.ipynb](../notebooks/03_modelo_A.ipynb).
+
+---
+
+## Etapa 20 — Arquitectura acordada del modelo A
+
+**Qué planteamos.** La etapa 19 dejó una propuesta de arquitectura. La revisamos punto por punto (kernel, receptive field, pooling, bloques, parte densa y entrenamiento) contrastándola con el material de clase sobre overfitting, regularizadores y dropout, y acordamos la versión final en el equipo.
+
+**Decisión.**
+
+| Elemento | Etapa 19 | Acordado | Por qué el cambio (o por qué se mantiene) |
+|---|---|---|---|
+| Kernel | 3×3 | 3×3 | Se mantiene: es el estándar, y dos capas de 3×3 ven lo mismo que una de 5×5 con menos pesos |
+| Bloques | 3 (12 velas) / 2 (6 velas) | 3 / 2 | Se mantiene: con 3 bloques, el mapa final de 8×9 conserva el orden de las velas; la ventana corta usa una red más chica, como Jiang et al. |
+| Pooling | Max 2×1 (solo alto) | **Max 2×2** | No nos parece malo que se mezclen velas vecinas: así la red puede encontrar patrones a su manera. El orden temporal lo conserva el Flatten del final |
+| Capas convolucionales | Conv + BatchNorm + LeakyReLU | **Conv + ReLU** | Más simple y coherente con lo visto en clase |
+| Parte densa | Sin capa oculta | **Dense 64 (ReLU)** | Una capa que combine los rasgos que extraen las convoluciones. Más capas sumarían pesos sin aportar, con pocas fotos |
+| Dropout | 0,5 | **0,3, uno solo** | El material de clase recomienda dropouts no muy grandes |
+| Regularizadores L1/L2 | No | No | Combinados con dropout se interfieren: los dos intentan apagar neuronas |
+| Early stopping | Sí | **No** | Entrenamos siempre 30 épocas y miramos la curva por época. La cantidad del modelo final se elige donde el AUC de validación deja de mejorar, antes de que se separen train y validación |
+| Pesos por clase | Sí | **No (primera prueba)** | Queremos ver primero cómo se comporta sin corregir el desbalance. Queda la opción de activarlos para comparar. No son un regularizador: cambian cuánto pesa cada tipo de error, no los pesos de la red |
+| Semillas | 3 | **5** | Para separar mejor una diferencia real del azar. Se sube a 10 si la variación entre semillas es comparable a las diferencias entre modelos |
+| Learning rate | 0,0001 | **0,001** | El valor por defecto de Adam |
+| Decisión de "comprar" | — | **Probabilidad ≥ 0,7** | La red devuelve una probabilidad; el corte la convierte en una decisión. Lo fijamos antes de correr. No es un intervalo de confianza: el intervalo mide la incertidumbre de una métrica, como el AUC |
+| VGG16 preentrenada | Comparación | Comparación aparte, con la misma parte densa | Así solo cambia el tronco |
+| Píxeles invertidos | Sí | Sí | No cambia el dibujo (velas huecas y rellenas, o verdes y rojas): solo carga la tinta como 1 y el fondo como 0, para que el padding con ceros se lea como fondo |
+| Dataset de color | Corregido | Se mantiene | Pinta las mismas fotos del b/n: mismas fotos, etiquetas y formas |
+
+**Normalización.** Los PNG guardan cada píxel de 0 a 255, y se dividen por 255 para que queden entre 0 y 1, como pidió el profesor: la red aprende mejor con valores chicos. Es un número fijo, así que no usa datos y no genera leakage.
+
+**Cómo se implementó.** `src/modelos.py` (arquitecturas), `src/evaluacion.py` (CV sin early stopping, curva por época, corte de 0,7) y `notebooks/03_modelo_A.ipynb`, que suma una sección de curvas por época. La lógica del entrenamiento se probó con un modelo simulado. La red real se va a correr en Colab.
+
+**Resultado:** pendiente de correr [03_modelo_A.ipynb](../notebooks/03_modelo_A.ipynb).

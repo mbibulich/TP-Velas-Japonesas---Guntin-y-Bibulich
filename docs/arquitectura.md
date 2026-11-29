@@ -1,50 +1,76 @@
 # Arquitectura del modelo A
 
-Usamos **dos arquitecturas**: una CNN propia con **kernel 3×3** y una red preentrenada (**VGG16**). El código está en [src/modelos.py](../src/modelos.py) y se corre en [notebooks/03_modelo_A.ipynb](../notebooks/03_modelo_A.ipynb).
+La arquitectura principal es una **CNN propia** con kernel 3×3. Como comparación aparte se prueba una red preentrenada (**VGG16**). El código está en [src/modelos.py](../src/modelos.py) y [src/evaluacion.py](../src/evaluacion.py), y se corre en [notebooks/03_modelo_A.ipynb](../notebooks/03_modelo_A.ipynb). Los valores están en `config.yaml`, en la sección `modelo_a`.
 
-## Las dos arquitecturas
+## CNN propia
 
-| | CNN propia | VGG16 preentrenada |
+```
+Foto (64×72×1 en b/n · 64×72×3 en color · 64×36×1 en 6 velas), píxeles en [0, 1]
+→ [Conv 3×3, ReLU → MaxPool 2×2] × 3 bloques (2 para 6 velas)   filtros 32, 64, 128
+→ Flatten
+→ Dropout 0,3
+→ Dense 64, ReLU
+→ Dense 1, sigmoid  = probabilidad de que suba 8% o más
+```
+
+| Decisión | Valor | Por qué |
 |---|---|---|
-| De dónde sale | Basada en Jiang, Kelly y Xiu (2023) | Material de clase (Chollet 5.3) |
-| Capas | Bloques de Conv → BatchNorm → LeakyReLU → MaxPool 2×1. Filtros 32, 64, 128 | VGG16 de ImageNet, congelada |
-| Bloques | **3** para 12 velas · **2** para 6 velas | fijo (13 capas) |
-| Salida | Flatten → Dropout 0,5 → Dense(1, sigmoid) | igual |
+| Kernel | 3×3 | El estándar (VGG, ResNet, material de clase). Dos capas de 3×3 ven lo mismo que una de 5×5 con menos pesos. Una vela mide 6 px, y la red ve patrones de varias velas apilando bloques |
+| Bloques | 3 para 12 velas, 2 para 6 velas | El mapa final queda de 8×9 (12 velas) o 16×9 (6 velas) y conserva el orden temporal. Jiang et al. también usan menos bloques para ventanas más cortas |
+| Pooling | Max pooling 2×2 | Deja que la red combine velas vecinas y encuentre patrones a su manera. El max funciona mejor que el promedio en imágenes de tinta sobre fondo |
+| Activación | ReLU | La estándar |
+| Final del tronco | Flatten | Conserva la ubicación (qué pasó al principio y qué al final de la foto). Un pooling global la perdería |
+| Parte densa | 1 capa de 64 neuronas | Las convoluciones ya extraen los patrones; la densa los combina. Con ~3.000–4.000 fotos por vuelta no conviene más |
+| Dropout | 0,3, uno solo, después del Flatten | Contra el overfitting. El material de clase recomienda valores no muy grandes |
+| Regularizadores L1/L2 | No | Combinados con dropout se interfieren: los dos intentan apagar neuronas |
+| Salida | 1 neurona sigmoid, binary crossentropy | La etiqueta es binaria; la salida es una probabilidad entre 0 y 1 |
 
-- **Pooling 2×1:** achica solo el alto (el precio) y deja entero el ancho (el tiempo), para no perder dónde está cada vela.
-- **Menos bloques en la ventana corta:** Jiang et al. también usan redes menos profundas cuando la ventana es más corta.
-- **No es una réplica del paper:** tomamos los bloques y el pooling. Cambiamos el kernel, usamos la mitad de filtros y no usamos el stride ni la dilatación vertical de su primera capa.
+**Pesos:** ~683.000 en 12 velas (~93.000 en las convoluciones y ~590.000 en la densa) y ~609.000 en 6 velas. Los dos llegan al Flatten con 9.216 números.
 
-## Kernel y receptive field
+**Receptive field al final de las convoluciones:** 22×22 px en 12 velas (~3,5 velas) y 10×10 px en 6 velas (~1,7 velas). Después, la capa densa combina toda la foto.
 
-- **Kernel:** la ventana de pesos que recorre la imagen. Lo elegimos.
-- **Receptive field:** cuántos píxeles de la foto original influyen en una neurona. Es consecuencia del kernel, el pooling y la cantidad de bloques. En la primera capa los dos coinciden.
+## Entrenamiento
 
-Una vela mide 5 px más 1 de separación: ver 2 velas completas requiere 11 px de ancho.
+| Decisión | Valor | Por qué |
+|---|---|---|
+| Optimizador | Adam, learning rate 0,001 | El estándar |
+| Batch | 64 | |
+| Épocas | 30, **sin early stopping** | Se entrena siempre la misma cantidad y se guarda la curva por época (pérdida de train, pérdida y AUC de validación). La cantidad de épocas del modelo final se elige donde el AUC medio de validación es máximo, antes de que las curvas de train y validación se separen |
+| Pesos por clase | **No** (primera prueba) | Se puede activar con `pesos_por_clase: true` para compararlo después |
+| Semillas | 5 por modelo | Para separar diferencias reales del azar del entrenamiento. Si la variación entre semillas es del tamaño de las diferencias entre modelos, se sube a 10 |
+| Normalización | Dividir por 255 | Los PNG van de 0 a 255 y la red aprende mejor con valores entre 0 y 1. Al ser un número fijo, no genera leakage |
+| Píxeles invertidos al cargar | Tinta = 1, fondo = 0 | Ver la nota de abajo |
+| Data augmentation | No | Espejar invierte el tiempo o convierte una suba en una baja, y el zoom rompe la escala |
 
-| Kernel | 12 velas, 3 bloques | Velas completas | Pesos | 6 velas, 2 bloques | Velas completas | Pesos |
-|---|---|---|---|---|---|---|
-| **3×3** | 22×7 px | 1 | ~167 mil | 10×5 px | 1 | ~56 mil |
-| **5×5** | 36×13 px | 2 | ~331 mil | 16×9 px | 1 | ~89 mil |
+**Nota sobre los píxeles invertidos.** No cambia el dibujo: las velas que suben siguen huecas y las que bajan, rellenas (y en color, verdes y rojas). Es solo cómo se cargan los números: en vez de fondo blanco = 1 y tinta = 0, se usa tinta = 1 y fondo = 0. Así, cuando la convolución agrega ceros alrededor de la foto (padding), esos ceros se leen como fondo vacío y no como tinta pegada al borde. Es la misma información.
 
-Receptive field final en alto × ancho. La capa densa combina después toda la foto.
+## Decisión de "comprar"
 
-- **3×3 (el que usamos):** el más chico y el habitual en el material de clase. Con ~3.000 fotos por vuelta conviene tener menos pesos. Cada neurona ve 1 vela completa; las relaciones entre velas las arma la capa densa.
-- **5×5 (queda para más adelante):** con 12 velas llega a ver 2 velas completas (patrones como la envolvente), con el doble de pesos. Se activa poniendo `kernels: [3, 5]` en `config.yaml`.
-- **Descartados:** 5×3, porque en el paper un día mide 3 px y acá una vela mide 6; y 4×4, porque no tiene píxel central y con padding `same` queda asimétrico.
+La red devuelve, para cada foto, una probabilidad de que la acción suba 8% o más. Para convertirla en una decisión se usa un **corte de 0,7**, fijado antes de correr: si la probabilidad es 0,7 o más, "comprar".
+
+- **El AUC no depende del corte:** mide si las fotos que subieron quedan con probabilidad más alta que las que no.
+- **Con el corte se calculan** cuántas fotos compraría el modelo y su **precisión** (cuántas de esas efectivamente subieron), contra la proporción de 1 del bloque.
+- **Sin pesos por clase, es posible que pocas fotos superen 0,7.** Si pasa, se informa como resultado: el modelo casi nunca está tan seguro.
+
+## VGG16 preentrenada (comparación aparte)
+
+- La VGG16 de ImageNet, congelada (Chollet 5.3). Reemplaza solo el tronco convolucional: la parte densa, el entrenamiento y el corte son los mismos que en la CNN propia, así la comparación cambia una sola cosa.
+- Se usa solo en los datasets de 12 velas (b/n y color). En 6 velas no: la foto de 36 px de ancho apenas supera el mínimo de 32 que exige la VGG16.
+- Recibe la foto vuelta a 0–255 y con 3 canales, como la espera la red preentrenada.
 
 ## Qué se compara
 
-Cross validation por bloques (cv1–cv4), 3 semillas. Se cambia **una sola cosa por vez**:
+Cross validation por bloques (cv1–cv4). Se cambia **una sola cosa por vez**:
 
-1. **Preentrenada:** VGG16 contra la CNN propia, solo en 12 velas (b/n y color). En 6 velas no se usa: la foto de 36 px apenas supera el mínimo de 32 y termina en 1 px de ancho.
-2. **Color:** 12 velas en color contra 12 velas b/n, con cada modelo. Solo vale si tienen las mismas fotos y etiquetas.
+1. **CNN propia en los tres datasets:** 12-4 b/n (principal), 12-4 color y 6-2 b/n.
+2. **VGG16 contra la CNN propia,** en los datasets de 12 velas.
+3. **Color contra b/n,** con cada arquitectura. Solo vale si los dos tienen las mismas fotos y etiquetas.
 
-El dataset de 6 velas (solo CNN propia) se reporta aparte: predice a 2 semanas, no a 4.
+**Para comparar arquitecturas o datasets:** se mira la diferencia de AUC vuelta por vuelta (mismas fotos de validación). Se considera que una opción gana claramente si supera a la referencia por más de un error estándar.
 
-**Control:** la CNN propia en 12 velas b/n, con las etiquetas mezcladas, tiene que dar un AUC de ≈ 0,5.
+**Control:** la CNN propia en 12 velas b/n con las etiquetas mezcladas tiene que dar un AUC de ≈ 0,5.
 
-**Regla de decisión (fijada antes de correr):** una opción reemplaza a la más simple solo si le gana por **más de un error estándar**, comparando vuelta por vuelta. Las referencias son la CNN propia y b/n. El test 2023–2026 no se mira para decidir.
+El dataset de 6 velas predice a 2 semanas y no a 4, y tiene menos 1 (de 3% a 9% por bloque). Por eso se reporta aparte.
 
 ## Estado de los datasets en Drive (29/11)
 
@@ -56,14 +82,6 @@ El dataset de 6 velas (solo CNN propia) se reporta aparte: predice a 2 semanas, 
 
 El color no es del todo redundante: en b/n no se distingue si sube o baja una vela con cuerpo de 1 o 2 px. Son el 11,4% de las velas, y el 75% de las fotos tiene al menos una.
 
-## Decisiones fijas
-
-- **Salida:** sigmoid con una neurona y binary crossentropy, como en `flags.py`.
-- **Pesos por clase:** porque hay pocos 1.
-- **Sin data augmentation:** voltear la foto invierte el tiempo o convierte una suba en una baja, y el zoom rompe la escala mín–máx.
-- **Píxeles invertidos al cargar** (tinta = 1, fondo = 0): así el borde que agrega la convolución se lee como fondo.
-- **Early stopping** con un 15% de las semanas del train, nunca con el bloque que se evalúa.
-
 ## Modelo B
 
-Usa el mismo tronco de la CNN propia para la foto larga y le suma otra rama para la foto corta. Las dos se juntan después del Flatten (`modelos.cnn_b`).
+Usa el mismo tronco de la CNN propia para la foto larga y le suma otra rama para la foto corta. Las dos se juntan después del Flatten y siguen con la misma parte densa (`modelos.cnn_b`).

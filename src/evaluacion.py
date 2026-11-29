@@ -2,11 +2,14 @@
 
 Reglas (ver docs/diseno.md y docs/arquitectura.md):
 - CV de 4 vueltas sobre cv1..cv4: un bloque valida, los otros 3 entrenan. El test 2023-2026 no se toca.
-- El early stopping NO mira el bloque de validación: usa un 15% de las fechas de corte del train
-  (todas las fotos de una misma semana van juntas, para no partir semanas correlacionadas).
-- Pesos por clase calculados con el train de cada vuelta.
-- Varias semillas por configuración; se reporta el AUC de cada vuelta (promedio de semillas) y
-  el AUC del ensamble (promedio de probabilidades entre semillas).
+- Sin early stopping: cada modelo se entrena siempre `epocas` épocas. Después de cada época se guardan la
+  pérdida de train, la pérdida y el AUC de validación, para ver dónde se separan las curvas. La cantidad
+  de épocas para el modelo final se elige con esa curva promedio (mejor AUC medio de validación).
+- Sin pesos por clase (configurable con `pesos_por_clase` para probarlo más adelante).
+- Varias semillas por configuración; se reporta el AUC de cada vuelta (promedio de semillas) y el del
+  ensamble (promedio de probabilidades entre semillas).
+- Decisión de "comprar": probabilidad >= `corte` (0,7, fijado antes de correr). Se informa cuántas fotos lo
+  superan y su precisión, contra la proporción de 1 del bloque.
 """
 import os
 import time
@@ -14,7 +17,7 @@ import time
 import numpy as np
 import pandas as pd
 from PIL import Image
-from sklearn.metrics import roc_auc_score
+from sklearn.metrics import log_loss, roc_auc_score
 
 BLOQUES_CV = ["cv1_2006-2009", "cv2_2010-2013", "cv3_2014-2017", "cv4_2018-2022"]
 
@@ -25,8 +28,9 @@ def cargar_fotos(manifest: pd.DataFrame, raiz: str, bloques=BLOQUES_CV):
     """Lee los PNG del manifest y devuelve X (n, alto, ancho, canales) en [0, 1], y (n,) y el manifest filtrado.
 
     Sirve para los tres datasets: 12-4 b/n (64x72x1), 6-2 b/n (64x36x1) y color (64x72x3).
-    Se invierte la imagen: tinta = 1, fondo = 0 (como Jiang et al.). Así el relleno con ceros del
-    padding "same" se ve como fondo y no como una vela pegada al borde. No cambia la información.
+    Se divide por 255 (los PNG van de 0 a 255) y se invierte: tinta = 1, fondo = 0 (como Jiang et al.).
+    Así el relleno con ceros del padding "same" se ve como fondo y no como una vela pegada al borde.
+    No cambia el dibujo ni la información: es la misma foto con los valores al revés.
     """
     m = manifest[manifest["bloque"].isin(bloques)].reset_index(drop=True)
     X = np.stack([np.asarray(Image.open(os.path.join(raiz, a)), dtype=np.float32) for a in m["archivo"]])
@@ -50,15 +54,6 @@ def revisar_dataset(meta: pd.DataFrame, n_empresas: int, referencia: pd.DataFram
     return problemas
 
 
-def _separar_parada(meta_train: pd.DataFrame, frac: float, semilla: int):
-    """Índices (dentro del train) para entrenar y para el early stopping, agrupando por fecha de corte."""
-    fechas = meta_train["fecha_corte"].unique()
-    rng = np.random.default_rng(semilla)
-    parada = set(rng.choice(fechas, size=max(1, int(round(frac * len(fechas)))), replace=False))
-    es_parada = meta_train["fecha_corte"].isin(parada).to_numpy()
-    return np.where(~es_parada)[0], np.where(es_parada)[0]
-
-
 def _pesos_clase(y):
     p = y.mean()
     return {0: 0.5 / (1 - p), 1: 0.5 / p}
@@ -66,67 +61,112 @@ def _pesos_clase(y):
 
 # ---------------------------------------------------------------- entrenamiento
 
-def entrenar_una_vez(construir, X_tr, y_tr, X_es, y_es, semilla: int, cfg: dict):
-    """Entrena un modelo y devuelve (modelo, épocas efectivas)."""
+def entrenar_una_vez(construir, X_tr, y_tr, X_val, semilla: int, cfg: dict):
+    """Entrena `cfg['epocas']` épocas, sin early stopping. Devuelve (modelo, probabilidades de validación
+    por época [épocas x fotos], pérdida de train por época)."""
     from tensorflow import keras
 
     keras.utils.set_random_seed(semilla)
     keras.backend.clear_session()
     modelo = construir()
-    modelo.compile(optimizer=keras.optimizers.Adam(cfg["lr"]), loss="binary_crossentropy",
-                   metrics=[keras.metrics.AUC(name="auc")])
-    parada = keras.callbacks.EarlyStopping(monitor="val_auc", mode="max", patience=cfg["paciencia"],
-                                           restore_best_weights=True)
-    hist = modelo.fit(X_tr, y_tr, validation_data=(X_es, y_es), epochs=cfg["epocas_max"],
-                      batch_size=cfg["batch"], class_weight=_pesos_clase(y_tr),
-                      callbacks=[parada], verbose=0)
-    mejor = int(np.argmax(hist.history["val_auc"])) + 1
-    return modelo, mejor
+    modelo.compile(optimizer=keras.optimizers.Adam(cfg["lr"]), loss="binary_crossentropy")
+    probs_por_epoca, perdida_train = [], []
+
+    class GuardarEpoca(keras.callbacks.Callback):
+        def on_epoch_end(self, epoch, logs=None):
+            probs_por_epoca.append(self.model.predict(X_val, batch_size=512, verbose=0).ravel())
+            perdida_train.append(logs["loss"])
+
+    modelo.fit(X_tr, y_tr, epochs=cfg["epocas"], batch_size=cfg["batch"],
+               class_weight=_pesos_clase(y_tr) if cfg.get("pesos_por_clase", False) else None,
+               callbacks=[GuardarEpoca()], verbose=0)
+    return modelo, np.array(probs_por_epoca), np.array(perdida_train)
 
 
 def cv_por_bloques(nombre: str, construir, X, y, meta, cfg: dict, mezclar_etiquetas: bool = False):
-    """Corre las 4 vueltas x semillas. Devuelve un DataFrame con una fila por (vuelta, semilla)
-    y un dict {vuelta: probabilidades del ensamble} para comparar modelos foto por foto."""
-    filas, ensambles = [], {}
+    """Corre las 4 vueltas x semillas. Devuelve:
+    - curvas: una fila por (vuelta, semilla, época) con perdida_train, perdida_val y auc_val
+    - probs: {(vuelta, semilla): probabilidades de validación por época}
+    - info: cantidad de parámetros y segundos por entrenamiento"""
+    filas, probs, segundos, parametros = [], {}, [], None
     for bloque_val in BLOQUES_CV:
         es_val = (meta["bloque"] == bloque_val).to_numpy()
-        idx_tr_total, idx_val = np.where(~es_val)[0], np.where(es_val)[0]
-        y_tr_total = y[idx_tr_total].copy()
+        idx_tr, idx_val = np.where(~es_val)[0], np.where(es_val)[0]
+        y_tr = y[idx_tr].copy()
         if mezclar_etiquetas:      # control de leakage: el AUC tiene que dar ~0,5
-            y_tr_total = np.random.default_rng(0).permutation(y_tr_total)
-        probs = []
+            y_tr = np.random.default_rng(0).permutation(y_tr)
+        y_val = y[idx_val]
         for semilla in cfg["semillas"]:
-            i_tr, i_es = _separar_parada(meta.iloc[idx_tr_total], cfg["frac_parada"], semilla)
             t0 = time.time()
-            modelo, epocas = entrenar_una_vez(
-                construir, X[idx_tr_total][i_tr], y_tr_total[i_tr],
-                X[idx_tr_total][i_es], y_tr_total[i_es], semilla, cfg)
-            p = modelo.predict(X[idx_val], batch_size=512, verbose=0).ravel()
-            probs.append(p)
-            filas.append({"modelo": nombre, "vuelta": bloque_val, "semilla": semilla,
-                          "auc": roc_auc_score(y[idx_val], p), "epocas": epocas,
-                          "parametros": modelo.count_params(), "segundos": round(time.time() - t0, 1)})
-        ensambles[bloque_val] = np.mean(probs, axis=0)
+            modelo, P, perdida_tr = entrenar_una_vez(construir, X[idx_tr], y_tr, X[idx_val], semilla, cfg)
+            segundos.append(time.time() - t0)
+            parametros = modelo.count_params()
+            probs[(bloque_val, semilla)] = P
+            for e in range(len(P)):
+                filas.append({"modelo": nombre, "vuelta": bloque_val, "semilla": semilla, "epoca": e + 1,
+                              "perdida_train": perdida_tr[e],
+                              "perdida_val": log_loss(y_val, np.clip(P[e], 1e-7, 1 - 1e-7), labels=[0, 1]),
+                              "auc_val": roc_auc_score(y_val, P[e])})
+    info = {"parametros": parametros, "segundos_medios": round(float(np.mean(segundos)), 1)}
+    return pd.DataFrame(filas), probs, info
+
+
+# ---------------------------------------------------------------- épocas y resultados
+
+def curva_media(curvas: pd.DataFrame) -> pd.DataFrame:
+    """Promedio por época (entre vueltas y semillas) de las pérdidas y del AUC de validación."""
+    return curvas.groupby("epoca")[["perdida_train", "perdida_val", "auc_val"]].mean()
+
+
+def elegir_epocas(curvas: pd.DataFrame) -> int:
+    """Época con el mejor AUC medio de validación: donde la curva de validación deja de mejorar,
+    antes de que train y validación se separen. Se usa para el modelo final (nunca se mira el test)."""
+    return int(curva_media(curvas)["auc_val"].idxmax())
+
+
+def resultados_en_epoca(nombre: str, probs: dict, y, meta, epoca: int, corte: float, info: dict):
+    """Métricas de cada (vuelta, semilla) en la época elegida, y el ensamble por vuelta."""
+    filas, ensambles = [], {}
+    for bloque_val in BLOQUES_CV:
+        y_val = y[(meta["bloque"] == bloque_val).to_numpy()]
+        p_sem = []
+        for (b, semilla), P in probs.items():
+            if b != bloque_val:
+                continue
+            p = P[epoca - 1]
+            p_sem.append(p)
+            compra = p >= corte
+            filas.append({"modelo": nombre, "vuelta": bloque_val, "semilla": semilla, "epoca": epoca,
+                          "auc": roc_auc_score(y_val, p), "tasa_1": y_val.mean(),
+                          "compras": int(compra.sum()),
+                          "precision_compras": y_val[compra].mean() if compra.any() else np.nan,
+                          "parametros": info["parametros"], "segundos": info["segundos_medios"]})
+        ensambles[bloque_val] = np.mean(p_sem, axis=0)
     return pd.DataFrame(filas), ensambles
 
 
-# ---------------------------------------------------------------- resumen y decisión
+# ---------------------------------------------------------------- resumen y comparación
 
 def auc_ensamble(ensambles: dict, y, meta) -> pd.Series:
     return pd.Series({b: roc_auc_score(y[(meta["bloque"] == b).to_numpy()], p) for b, p in ensambles.items()})
 
 
 def resumir(resultados: pd.DataFrame, ensambles_por_modelo: dict, y, meta) -> pd.DataFrame:
-    """Una fila por modelo: AUC medio entre vueltas, su desvío, AUC del ensamble y costo."""
+    """Una fila por modelo: AUC medio entre vueltas, sus desvíos, AUC del ensamble, compras con el corte
+    y su precisión contra la proporción de 1, y costo."""
+    g = resultados.groupby("modelo")
     por_vuelta = resultados.groupby(["modelo", "vuelta"])["auc"].mean().unstack()
     t = pd.DataFrame({
         "auc_medio": por_vuelta.mean(axis=1),
         "auc_desvio_vueltas": por_vuelta.std(axis=1),
         "auc_desvio_semillas": resultados.groupby(["modelo", "vuelta"])["auc"].std().groupby("modelo").mean(),
         "auc_ensamble": pd.Series({k: auc_ensamble(v, y, meta).mean() for k, v in ensambles_por_modelo.items()}),
-        "parametros": resultados.groupby("modelo")["parametros"].first(),
-        "epocas_medias": resultados.groupby("modelo")["epocas"].mean(),
-        "segundos_medios": resultados.groupby("modelo")["segundos"].mean(),
+        "epoca": g["epoca"].first(),
+        "compras_por_vuelta": g["compras"].mean(),
+        "precision_compras": g["precision_compras"].mean(),
+        "tasa_1": g["tasa_1"].mean(),
+        "parametros": g["parametros"].first(),
+        "segundos_por_entrenamiento": g["segundos"].first(),
     })
     t = pd.concat([t, por_vuelta.add_prefix("auc_")], axis=1)
     return t.sort_values("auc_medio", ascending=False)
@@ -139,8 +179,8 @@ def diferencias_pareadas(resultados: pd.DataFrame, referencia: str) -> pd.DataFr
     t = pd.DataFrame({"dif_media": dif.mean(axis=1),
                       "error_estandar": dif.std(axis=1) / np.sqrt(dif.shape[1]),
                       "vueltas_que_gana": (dif > 0).sum(axis=1)}).drop(index=referencia)
-    # Regla de decisión (docs/arquitectura.md): el modelo gana solo si supera a la referencia
-    # por más de un error estándar; si no, se queda la referencia.
+    # Para comparar arquitecturas o datasets: se considera que una opción gana claramente si supera a la
+    # referencia por más de un error estándar.
     t["gana_claramente"] = t["dif_media"] > t["error_estandar"]
     return t
 

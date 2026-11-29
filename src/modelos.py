@@ -1,12 +1,14 @@
-"""Las dos arquitecturas del TP (Keras Functional). Ver docs/arquitectura.md.
+"""Arquitecturas del TP (Keras Functional). Ver docs/arquitectura.md.
 
-1. cnn_propia: CNN chica al estilo de Jiang, Kelly y Xiu (2023).
-   Bloques de Conv (kernel 3x3 o 5x5) + BatchNorm + LeakyReLU + MaxPool 2x1. El pooling achica solo el alto
-   (el precio) y deja entero el ancho (el tiempo). 3 bloques para 12 velas, 2 para 6 velas.
-2. vgg16_preentrenada: VGG16 de ImageNet congelada, solo se entrena la salida (Chollet 5.3).
+1. cnn_propia: CNN chica, la arquitectura principal del TP.
+   Bloques de Conv (kernel 3x3, ReLU) + MaxPool 2x2. Filtros 32, 64, 128.
+   3 bloques para 12 velas y 2 para 6 velas (como Jiang et al., menos profundidad para la ventana corta).
+2. vgg16_preentrenada: VGG16 de ImageNet congelada (Chollet 5.3). Es una arquitectura aparte, para comparar
+   contra la propia; solo cambia el tronco, la parte densa es la misma.
 
-Las dos reciben la foto con la tinta en 1 y el fondo en 0 (ver evaluacion.cargar_fotos) y terminan
-igual: Flatten -> Dropout -> Dense(1, sigmoid) = P(sube 8%).
+Las dos reciben la foto con la tinta en 1 y el fondo en 0 (ver evaluacion.cargar_fotos) y terminan igual:
+Flatten -> Dropout 0,3 -> Dense 64 (ReLU) -> Dense 1 (sigmoid) = P(sube 8%).
+Sin regularizadores L1/L2: el dropout ya combate el overfitting y combinarlos hace que se interfieran.
 """
 from tensorflow import keras
 from tensorflow.keras import layers
@@ -14,29 +16,29 @@ from tensorflow.keras import layers
 FILTROS = [32, 64, 128]
 
 
-def _salida(x, dropout):
+def _salida(x, dropout: float, neuronas: int):
     x = layers.Flatten(name="flatten")(x)
     x = layers.Dropout(dropout, name="dropout")(x)
+    x = layers.Dense(neuronas, activation="relu", name="densa")(x)
     return layers.Dense(1, activation="sigmoid", name="p_sube")(x)
 
 
 def tronco_propio(entrada, bloques: int, kernel: int, prefijo: str = ""):
     x = entrada
     for i in range(bloques):
-        x = layers.Conv2D(FILTROS[i], (kernel, kernel), padding="same", use_bias=False, name=f"{prefijo}b{i}_conv")(x)
-        x = layers.BatchNormalization(name=f"{prefijo}b{i}_bn")(x)
-        x = layers.LeakyReLU(0.01, name=f"{prefijo}b{i}_act")(x)
-        x = layers.MaxPooling2D((2, 1), name=f"{prefijo}b{i}_pool")(x)
+        x = layers.Conv2D(FILTROS[i], (kernel, kernel), padding="same", activation="relu",
+                          name=f"{prefijo}b{i}_conv")(x)
+        x = layers.MaxPooling2D((2, 2), name=f"{prefijo}b{i}_pool")(x)
     return x
 
 
-def cnn_propia(forma, kernel: int, bloques: int = 3, dropout: float = 0.5) -> keras.Model:
+def cnn_propia(forma, kernel: int = 3, bloques: int = 3, dropout: float = 0.3, neuronas: int = 64) -> keras.Model:
     entrada = keras.Input(forma, name="foto")
     x = tronco_propio(entrada, bloques, kernel)
-    return keras.Model(entrada, _salida(x, dropout), name=f"propia_{kernel}x{kernel}_{bloques}b")
+    return keras.Model(entrada, _salida(x, dropout, neuronas), name=f"propia_{kernel}x{kernel}_{bloques}b")
 
 
-def vgg16_preentrenada(forma, dropout: float = 0.5) -> keras.Model:
+def vgg16_preentrenada(forma, dropout: float = 0.3, neuronas: int = 64) -> keras.Model:
     """VGG16 espera 3 canales en 0-255, en orden BGR y con la media de ImageNet restada.
     Se vuelve a la imagen original (fondo blanco = 255); en b/n se repite el canal gris y en color
     se pasa de RGB a BGR. Necesita al menos 32 px de ancho (la foto de 6 velas tiene 36)."""
@@ -53,15 +55,17 @@ def vgg16_preentrenada(forma, dropout: float = 0.5) -> keras.Model:
     base = VGG16(weights="imagenet", include_top=False, input_shape=(forma[0], forma[1], 3))
     base.trainable = False
     x = base(x, training=False)
-    return keras.Model(entrada, _salida(x, dropout), name="vgg16")
+    return keras.Model(entrada, _salida(x, dropout, neuronas), name="vgg16")
 
 
-def cnn_b(forma_larga, forma_corta, kernel: int, bloques_larga: int = 3, bloques_corta: int = 2,
-          dropout: float = 0.5) -> keras.Model:
-    """Modelo B: foto larga + foto corta, cada una con su tronco propio, concatenadas después del Flatten."""
+def cnn_b(forma_larga, forma_corta, kernel: int = 3, bloques_larga: int = 3, bloques_corta: int = 2,
+          dropout: float = 0.3, neuronas: int = 64) -> keras.Model:
+    """Modelo B: foto larga + foto corta, cada una con su tronco propio, concatenadas después del Flatten.
+    La parte densa es la misma que en el modelo A."""
     larga = keras.Input(forma_larga, name="foto_larga")
     corta = keras.Input(forma_corta, name="foto_corta")
     xl = layers.Flatten()(tronco_propio(larga, bloques_larga, kernel, prefijo="L_"))
     xc = layers.Flatten()(tronco_propio(corta, bloques_corta, kernel, prefijo="C_"))
     x = layers.Dropout(dropout)(layers.Concatenate(name="concat")([xl, xc]))
+    x = layers.Dense(neuronas, activation="relu", name="densa")(x)
     return keras.Model([larga, corta], layers.Dense(1, activation="sigmoid", name="p_sube")(x), name="B")

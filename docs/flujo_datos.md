@@ -55,7 +55,7 @@ flowchart LR
 | **Qué lee** | La forma y la ubicación de 12 velas semanales, hasta *t* |
 | **Qué NO lee** | Volumen, empresa, sector, fecha, precio en dólares, nada posterior a *t* |
 | **Salida** | Probabilidad de que la acción suba 8% o más en las 4 semanas siguientes |
-| **Decisión** | "Comprar" si la probabilidad supera un corte elegido en la cross validation |
+| **Decisión** | "Comprar" si la probabilidad es 0,7 o más (corte fijado antes de correr) |
 | **Se compara contra** | La etiqueta real (0/1) |
 
 ## 4. Partición en el tiempo

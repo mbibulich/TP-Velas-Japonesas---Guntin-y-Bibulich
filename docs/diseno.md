@@ -78,7 +78,9 @@ Se genera con [notebooks/01_seleccion_y_datos.ipynb](../notebooks/01_seleccion_y
     - Precisión frente a la proporción de 1 **de cada bloque**.
     - Matriz de confusión.
     - Retorno promedio de las fotos elegidas por el modelo frente a comprar todas.
-- **Desbalance:** las clases están entre 9,5% y 17% de etiquetas 1, así que se entrena con pesos por clase. No se usa accuracy, porque decir siempre 0 acertaría entre el 83% y el 90% de las veces.
+- **Desbalance:** las clases están entre 9,5% y 17% de etiquetas 1. La primera prueba se entrena sin pesos por clase (se pueden activar después para comparar). No se usa accuracy, porque decir siempre 0 acertaría entre el 83% y el 90% de las veces.
+- **Decisión de "comprar":** probabilidad de 0,7 o más, fijada antes de correr. Con ese corte se informa cuántas fotos compraría el modelo y su precisión, contra la proporción de 1 del bloque. El AUC no depende del corte.
+- **Épocas:** sin early stopping. Se entrena siempre 30 épocas, se mira la curva por época en la CV y el modelo final usa la época con mejor AUC medio de validación. La arquitectura y el entrenamiento están en [arquitectura.md](arquitectura.md).
 - **A contra B:** 5 semillas por modelo, diferencia de AUC sobre las mismas fotos y test de McNemar sobre los casos donde no coinciden.
 
 ## Benchmark y controles
