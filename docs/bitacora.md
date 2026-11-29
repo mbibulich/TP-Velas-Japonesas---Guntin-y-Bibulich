@@ -726,4 +726,6 @@ dataset/
 
 **Cómo se implementó.** `src/modelos.py` (arquitecturas), `src/evaluacion.py` (CV sin early stopping, curva por época, corte de 0,7) y `notebooks/03_modelo_A.ipynb`, que suma una sección de curvas por época. La lógica del entrenamiento se probó con un modelo simulado. La red real se va a correr en Colab.
 
+**Orden de las corridas.** Se empieza por el modelo 1 (CNN propia 3×3 en 12 velas b/n) con su control de etiquetas mezcladas. Los demás se activan después, con `CORRER` en el notebook 03. Se sacaron del repo los notebooks 02, 04 y 05, que eran plantillas vacías.
+
 **Resultado:** pendiente de correr [03_modelo_A.ipynb](../notebooks/03_modelo_A.ipynb).

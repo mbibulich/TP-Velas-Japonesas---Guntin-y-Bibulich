@@ -66,8 +66,8 @@ def entrenar_una_vez(construir, X_tr, y_tr, X_val, semilla: int, cfg: dict):
     por época [épocas x fotos], pérdida de train por época)."""
     from tensorflow import keras
 
+    keras.backend.clear_session()               # antes de la semilla: limpiar la sesión puede borrarla
     keras.utils.set_random_seed(semilla)
-    keras.backend.clear_session()
     modelo = construir()
     modelo.compile(optimizer=keras.optimizers.Adam(cfg["lr"]), loss="binary_crossentropy")
     probs_por_epoca, perdida_train = [], []

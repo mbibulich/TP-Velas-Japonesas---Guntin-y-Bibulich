@@ -29,11 +29,10 @@ TP-Velas-Japonesas/
 │   ├── modelos.py              # CNN A y CNN B (Keras Functional)
 │   └── evaluacion.py           # CV por bloques, test final, métricas, benchmark
 ├── notebooks/                  # notebooks cortos que llaman a src/ (se corren en Colab)
-│   ├── 01_seleccion_y_datos.ipynb
-│   ├── 02_dataset_imagenes.ipynb
-│   ├── 03_modelo_A.ipynb
-│   ├── 04_modelo_B.ipynb
-│   └── 05_evaluacion_benchmark.ipynb
+│   ├── 01_seleccion_y_datos.ipynb             # dataset 12-4 b/n (principal)
+│   ├── 01b_dataset_6velas_2horizonte.ipynb    # dataset 6-2 b/n
+│   ├── 01c_dataset_color.ipynb                # dataset 12-4 color
+│   └── 03_modelo_A.ipynb                      # entrenamiento (por ahora, modelo 1)
 └── data/                       # NO va a GitHub: vive en Google Drive (ver abajo)
 ```
 
