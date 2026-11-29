@@ -146,6 +146,8 @@ def diferencias_pareadas(resultados: pd.DataFrame, referencia: str) -> pd.DataFr
 
 
 def elegir_kernel(resultados: pd.DataFrame) -> str:
-    """El 3x3 (menos pesos) es la referencia; el 5x5 se elige solo si gana claramente."""
+    """El 3x3 (menos pesos) es la referencia; el 5x5, si se corrió, se elige solo si gana claramente."""
+    if "propia_5x5" not in set(resultados["modelo"]):
+        return "propia_3x3"
     gana = diferencias_pareadas(resultados, referencia="propia_3x3").loc["propia_5x5", "gana_claramente"]
     return "propia_5x5" if gana else "propia_3x3"

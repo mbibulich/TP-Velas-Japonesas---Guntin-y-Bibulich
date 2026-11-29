@@ -1,6 +1,6 @@
 # Arquitectura del modelo A
 
-Usamos **dos arquitecturas**: una CNN propia, en la que comparamos **dos kernels (3×3 y 5×5)**, y una red preentrenada. El código está en [src/modelos.py](../src/modelos.py) y se corre en [notebooks/03_modelo_A.ipynb](../notebooks/03_modelo_A.ipynb).
+Usamos **dos arquitecturas**: una CNN propia con **kernel 3×3** y una red preentrenada (**VGG16**). El código está en [src/modelos.py](../src/modelos.py) y se corre en [notebooks/03_modelo_A.ipynb](../notebooks/03_modelo_A.ipynb).
 
 ## Las dos arquitecturas
 
@@ -29,23 +29,22 @@ Una vela mide 5 px más 1 de separación: ver 2 velas completas requiere 11 px d
 
 Receptive field final en alto × ancho. La capa densa combina después toda la foto.
 
-- **3×3:** el más chico, el habitual en el material de clase.
-- **5×5:** con 12 velas llega a ver 2 velas completas (patrones como la envolvente), a cambio de más pesos.
+- **3×3 (el que usamos):** el más chico y el habitual en el material de clase. Con ~3.000 fotos por vuelta conviene tener menos pesos. Cada neurona ve 1 vela completa; las relaciones entre velas las arma la capa densa.
+- **5×5 (queda para más adelante):** con 12 velas llega a ver 2 velas completas (patrones como la envolvente), con el doble de pesos. Se activa poniendo `kernels: [3, 5]` en `config.yaml`.
 - **Descartados:** 5×3, porque en el paper un día mide 3 px y acá una vela mide 6; y 4×4, porque no tiene píxel central y con padding `same` queda asimétrico.
 
 ## Qué se compara
 
 Cross validation por bloques (cv1–cv4), 3 semillas. Se cambia **una sola cosa por vez**:
 
-1. **Kernel:** 3×3 contra 5×5, en cada dataset.
-2. **Preentrenada:** VGG16 contra la CNN propia elegida.
-3. **Color:** 12 velas en color contra 12 velas b/n, con el kernel elegido en b/n. Solo vale si tienen las mismas fotos y etiquetas.
+1. **Preentrenada:** VGG16 contra la CNN propia, solo en 12 velas (b/n y color). En 6 velas no se usa: la foto de 36 px apenas supera el mínimo de 32 y termina en 1 px de ancho.
+2. **Color:** 12 velas en color contra 12 velas b/n, con cada modelo. Solo vale si tienen las mismas fotos y etiquetas.
 
-El dataset de 6 velas se reporta aparte: predice a 2 semanas, no a 4.
+El dataset de 6 velas (solo CNN propia) se reporta aparte: predice a 2 semanas, no a 4.
 
-**Control:** la CNN propia elegida, con las etiquetas mezcladas, tiene que dar un AUC de ≈ 0,5.
+**Control:** la CNN propia en 12 velas b/n, con las etiquetas mezcladas, tiene que dar un AUC de ≈ 0,5.
 
-**Regla de decisión (fijada antes de correr):** una opción reemplaza a la más simple solo si le gana por **más de un error estándar**, comparando vuelta por vuelta. Las referencias son el 3×3, la CNN propia y b/n. El test 2023–2026 no se mira para decidir.
+**Regla de decisión (fijada antes de correr):** una opción reemplaza a la más simple solo si le gana por **más de un error estándar**, comparando vuelta por vuelta. Las referencias son la CNN propia y b/n. El test 2023–2026 no se mira para decidir.
 
 ## Estado de los datasets en Drive (29/11)
 

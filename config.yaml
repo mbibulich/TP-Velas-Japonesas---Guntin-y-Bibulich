@@ -46,7 +46,8 @@ modelo_a:                        # notebooks/03_modelo_A.ipynb (ver docs/arquite
   paciencia: 8                   # early stopping sobre el AUC del 15% de fechas apartadas del train
   frac_parada: 0.15              # fechas de corte del train que se apartan para el early stopping
   dropout: 0.5                   # antes de la neurona de salida
-  kernels: [3, 5]                # kernels cuadrados que se comparan en la CNN propia
+  kernels: [3]                   # kernel de la CNN propia; con [3, 5] el notebook 03 compara 3x3 y 5x5
+  vgg16: [12-4_bn, color]        # no en 6-2: la foto de 36 px termina en 1 px de ancho
   bloques:                       # bloques de la CNN propia según la ventana (como Jiang et al.)
     12-4_bn: 3
     color: 3

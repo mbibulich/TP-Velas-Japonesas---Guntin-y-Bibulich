@@ -674,7 +674,7 @@ dataset/
 **Decisión.** Dos arquitecturas, detalladas en [arquitectura.md](arquitectura.md):
 
 1. **CNN propia, al estilo Jiang et al.:**
-    - Conv + BatchNorm + LeakyReLU, con kernel cuadrado. Se comparan 3×3 (el más chico) y 5×5 (con 3 bloques, su receptive field cubre 2 velas completas). El 5×3 del paper se descartó: allá un día mide 3 px y acá una vela mide 6. El 4×4, porque no tiene píxel central.
+    - Conv + BatchNorm + LeakyReLU, con kernel cuadrado. Por ahora se usa solo 3×3, el más chico. El 5×5 (con 3 bloques, su receptive field cubre 2 velas completas) queda para más adelante. El 5×3 del paper se descartó: allá un día mide 3 px y acá una vela mide 6. El 4×4, porque no tiene píxel central.
     - MaxPool 2×1: achica solo el precio, el tiempo queda entero, así la red sigue ubicando la última vela.
     - 3 bloques para 12 velas y 2 para 6 velas, como hace el paper con la ventana corta.
 2. **VGG16 preentrenada y congelada**, la vista en clase.
@@ -688,9 +688,9 @@ dataset/
 - **Early stopping** con semanas apartadas del train, no con el bloque de validación.
 - **3 semillas** por modelo.
 
-**Cómo se decide.** El 5×5 se elige solo si le gana al 3×3 por más de un error estándar en la CV, y VGG16 solo si le gana así a la propia elegida. Se corre en los tres datasets (12-4 b/n, color y 6-2 b/n), más un control con etiquetas mezcladas.
+**Cómo se decide.** VGG16 se elige solo si le gana a la propia por más de un error estándar en la CV. La propia se corre en los tres datasets (12-4 b/n, color y 6-2 b/n) y VGG16 solo en los de 12 velas, más un control con etiquetas mezcladas.
 
-**Problema encontrado en los datos (29/11).** El dataset de color en Drive tiene 23 empresas y 1.456 fotos, en lugar de 77 y 4.871: Yahoo rechazó 479 descargas y el notebook 01c siguió con las que quedaron. Ninguna de sus fotos coincide con las de b/n. Mientras tanto, el notebook 03 lo detecta y lo saltea.
+**Problema encontrado en los datos (29/11).** El dataset de color en Drive tenía 23 empresas y 1.456 fotos, en lugar de 77 y 4.871: Yahoo rechazó 479 descargas y el notebook 01c siguió con las que quedaron. Ninguna de sus fotos coincide con las de b/n. Desde entonces, el notebook 03 revisa los datasets y saltea los que no cumplen.
 
 **Corrección de 01c.** Ya no vuelve a elegir las empresas: redibuja en color las fotos del manifest de b/n, con sus mismas etiquetas. Reintenta las descargas, y publica en Drive solo si pasan todos los chequeos. En la primera corrida, volver a dibujar con datos recién bajados reprodujo idénticas el 97,7% de las fotos b/n (se exigía 99%), así que ahora se pinta la propia imagen b/n: la geometría es la misma por construcción y Yahoo solo define la dirección de las velas con cuerpo de 1 o 2 px, que en b/n no se distingue (11,4% de las velas; aparecen en el 75% de las fotos). **Corrido el 29/11:** 77 empresas y 4.871 fotos. Se comparó con b/n foto por foto: mismas filas del manifest, misma forma píxel por píxel en las 4.871, y la dirección de Yahoo coincidió en las 51.772 velas que se pueden comparar.
 
