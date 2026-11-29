@@ -6,6 +6,7 @@ Trabajo final de Ciencia de Datos (Guntin y Bibulich). Una red convolutiva mira 
 - Diseño vigente: [docs/diseno.md](docs/diseno.md)
 - Cómo llegamos a ese diseño: [docs/bitacora.md](docs/bitacora.md)
 - Qué entra y qué sale del modelo, y control de leakage: [docs/flujo_datos.md](docs/flujo_datos.md)
+- Qué arquitectura comparamos y cómo decidimos: [docs/arquitectura.md](docs/arquitectura.md)
 
 ## Estructura
 
@@ -18,6 +19,7 @@ TP-Velas-Japonesas/
 │   ├── diseno.md               # pregunta, definiciones, dataset, evaluación, benchmark
 │   ├── bitacora.md             # log de decisiones para el informe
 │   ├── flujo_datos.md          # entrada/salida del modelo y control de leakage
+│   ├── arquitectura.md         # qué CNN comparamos y regla de decisión
 │   └── img/                    # figuras de los docs
 ├── src/                        # código reutilizable (.py), lo importan los notebooks
 │   ├── seleccion.py            # elige las empresas (7 por sector, volumen 2005)
@@ -59,7 +61,7 @@ drive.mount('/content/drive')
 !pip install -q -r requirements.txt
 
 import glob  # la carpeta del TP no está en la raíz de MyDrive: se busca
-DATA_DIR = glob.glob('/content/drive/MyDrive/**/TP Final - Velas Japonesas/dataset', recursive=True)[0]
+DATA_DIR = glob.glob('/content/drive/MyDrive/**/TP Final - Velas Japonesas/Datasets velas', recursive=True)[0]
 ```
 
 Si el repo es privado, Colab necesita un token de GitHub para clonarlo. Otra opción es hacer el repo público.

@@ -664,3 +664,34 @@ dataset/
 **Comprobación de estabilidad.** Repetimos el armado con otro reparto de desfases (semilla 1), y la proporción de 1 de cada bloque cambió como mucho 3,4 puntos. Antes, correr la grilla común unas semanas la movía más de 10 puntos (el test pasó de 21% a 10%). Los bloques ahora reflejan el período y no las semanas puntuales del corte.
 
 **Lo que sigue igual:** las fotos de semanas cercanas siguen correlacionadas aunque sean de empresas distintas. Por eso los intervalos de confianza se calculan remuestreando semanas, no fotos sueltas.
+
+## Etapa 19 — Arquitectura del modelo A (propuesta, sin correr todavía)
+
+**Qué planteamos.** Cómo armar la CNN: cuántos receptive fields y de qué tamaño, cuántas capas, qué salida, y si conviene una red preentrenada. Revisamos el material de clase (flags.py, Chollet cap. 5, la teórica) y los papers (Jiang, Kelly y Xiu; Chen y Tsai).
+
+**Primera idea, descartada por compleja.** Comparar cinco familias de red y después la profundidad y la salida sobre la ganadora. Eran muchas variantes para ~3.000 fotos por vuelta, y se volvía difícil de explicar.
+
+**Decisión.** Dos arquitecturas, detalladas en [arquitectura.md](arquitectura.md):
+
+1. **CNN propia, al estilo Jiang et al.:**
+    - Conv + BatchNorm + LeakyReLU, con kernel cuadrado. Se comparan 3×3 (el más chico) y 5×5 (con 3 bloques, su receptive field cubre 2 velas completas). El 5×3 del paper se descartó: allá un día mide 3 px y acá una vela mide 6. El 4×4, porque no tiene píxel central.
+    - MaxPool 2×1: achica solo el precio, el tiempo queda entero, así la red sigue ubicando la última vela.
+    - 3 bloques para 12 velas y 2 para 6 velas, como hace el paper con la ventana corta.
+2. **VGG16 preentrenada y congelada**, la vista en clase.
+
+**Fijo, con su porqué:**
+
+- **Salida:** sigmoid con 1 neurona.
+- **Desbalance:** pesos por clase.
+- **Sin data augmentation:** los flips invierten el tiempo o la dirección, y el zoom rompe la escala mín–máx.
+- **Píxeles invertidos:** el padding con ceros se lee como fondo.
+- **Early stopping** con semanas apartadas del train, no con el bloque de validación.
+- **3 semillas** por modelo.
+
+**Cómo se decide.** El 5×5 se elige solo si le gana al 3×3 por más de un error estándar en la CV, y VGG16 solo si le gana así a la propia elegida. Se corre en los tres datasets (12-4 b/n, color y 6-2 b/n), más un control con etiquetas mezcladas.
+
+**Problema encontrado en los datos (29/11).** El dataset de color en Drive tiene 23 empresas y 1.456 fotos, en lugar de 77 y 4.871: Yahoo rechazó 479 descargas y el notebook 01c siguió con las que quedaron. Ninguna de sus fotos coincide con las de b/n. Mientras tanto, el notebook 03 lo detecta y lo saltea.
+
+**Corrección de 01c.** Ya no vuelve a elegir las empresas: redibuja en color las fotos del manifest de b/n, con sus mismas etiquetas. Reintenta las descargas, y publica en Drive solo si pasan todos los chequeos. En la primera corrida, volver a dibujar con datos recién bajados reprodujo idénticas el 97,7% de las fotos b/n (se exigía 99%), así que ahora se pinta la propia imagen b/n: la geometría es la misma por construcción y Yahoo solo define la dirección de las velas con cuerpo de 1 o 2 px, que en b/n no se distingue (11,4% de las velas; aparecen en el 75% de las fotos). **Corrido el 29/11:** 77 empresas y 4.871 fotos. Se comparó con b/n foto por foto: mismas filas del manifest, misma forma píxel por píxel en las 4.871, y la dirección de Yahoo coincidió en las 51.772 velas que se pueden comparar.
+
+**Resultado:** pendiente de correr [03_modelo_A.ipynb](../notebooks/03_modelo_A.ipynb).

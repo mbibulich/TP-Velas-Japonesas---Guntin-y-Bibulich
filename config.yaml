@@ -37,3 +37,17 @@ bloques:
   cv3_2014-2017:  ["2014-01-01", "2017-12-31"]
   cv4_2018-2022:  ["2018-01-01", "2022-12-31"]
   test_2023-2026: ["2023-01-01", "2026-12-31"]   # test final, se usa una sola vez
+
+modelo_a:                        # notebooks/03_modelo_A.ipynb (ver docs/arquitectura.md)
+  semillas: [0, 1, 2]            # se promedian; también se reporta el ensamble
+  lr: 0.0001                     # Adam
+  batch: 64
+  epocas_max: 60
+  paciencia: 8                   # early stopping sobre el AUC del 15% de fechas apartadas del train
+  frac_parada: 0.15              # fechas de corte del train que se apartan para el early stopping
+  dropout: 0.5                   # antes de la neurona de salida
+  kernels: [3, 5]                # kernels cuadrados que se comparan en la CNN propia
+  bloques:                       # bloques de la CNN propia según la ventana (como Jiang et al.)
+    12-4_bn: 3
+    color: 3
+    6-2_bn: 2                    # foto de 6 velas: ventana más corta, red más chica
