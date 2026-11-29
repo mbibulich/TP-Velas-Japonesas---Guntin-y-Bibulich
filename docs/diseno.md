@@ -50,20 +50,20 @@ Versión vigente (simplificada). Cómo llegamos a cada decisión está en [bitac
 
 Se purgaron 288 fotos (~6%) por cruzar un borde entre bloques. Con otro reparto de desfases (otra semilla), la proporción de 1 de cada bloque cambia como mucho 3,4 puntos.
 
-Carpetas:
+Carpetas en Google Drive (dentro de "TP Final - Velas Japonesas"):
 
 ```
-dataset/
-  imagenes/
-    cv1_2006-2009/   0/  1/
-    cv2_2010-2013/   0/  1/
-    cv3_2014-2017/   0/  1/
-    cv4_2018-2022/   0/  1/
-    test_2023-2026/  0/  1/
-  imagenes.zip      (para descomprimir en Colab)
-  manifest.csv      (ticker, empresa, sector, fecha_corte, bloque, ret_4sem, etiqueta, archivo, huella)
-  ejemplos.png
+Datasets velas/
+  12-4 blanco y negro/     ← notebook 01 (dataset principal)
+  6-2 blanco y negro/      ← notebook 01b
+  12-4 color/              ← notebook 01c
+     cada una con:
+       imagenes.zip        (las fotos en imagenes/<bloque>/<0|1>/; el notebook 03 lo descomprime en Colab)
+       manifest.csv        (ticker, empresa, sector, fecha_corte, bloque, ret_4sem, etiqueta, archivo, huella)
+       ejemplos.png
 ```
+
+Cada notebook arma el dataset en el disco de Colab y lo publica en Drive solo si pasan todos los chequeos. Si ya había una versión, la renombra como respaldo ("ANTERIOR <fecha> - <nombre>").
 
 Se genera con [notebooks/01_seleccion_y_datos.ipynb](../notebooks/01_seleccion_y_datos.ipynb).
 
