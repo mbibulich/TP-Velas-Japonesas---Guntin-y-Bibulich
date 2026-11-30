@@ -746,3 +746,75 @@ dataset/
 - **Se sacó el control de etiquetas mezcladas:** mezclar solo las etiquetas de train no detecta fotos ni semanas compartidas entre train y validación. Eso lo revisan los chequeos del dataset.
 - **Se sacaron del notebook las reglas simples** y la tabla de "compras" con el corte de 0,7: se miran la pérdida y el AUC de train y validación.
 - **Semillas:** de 5 a 3, para que la corrida sea más rápida.
+
+## Etapa 23 — Corrida en los tres datasets: hallazgos para la presentación
+
+**Resultado de la corrida** (`modelo_1_cnn_12velas_bn.ipynb` en Drive, 30/11). Arquitectura de nuestras iteraciones: filtros 8/16/32, kernel 3×3, dropout 0,5, densa de 16, 3 semillas.
+
+| Dataset | cv1 | cv2 | cv3 | cv4 | Promedio | Mejor época |
+|---|---|---|---|---|---|---|
+| 12 velas b/n | 0,544 | 0,549 | 0,582 | 0,600 | 0,569 | 5 |
+| 12 velas color | 0,547 | 0,545 | 0,589 | 0,600 | 0,570 | 3 |
+| 6 velas b/n | 0,596 | 0,551 | 0,594 | 0,572 | 0,578 | 3 |
+
+![Curvas 12 velas b/n](img/curvas_12velas_bn.png)
+
+- **Sobreajuste temprano.** La pérdida de validación queda plana desde la época 1 y después sube, mientras el AUC de train llega a 0,9. Lo poco que hay se aprende en 3 a 5 épocas; después la red memoriza las fotos de train.
+- **Como probabilidad, no informa más que la proporción de 1.** La pérdida de validación en la mejor época (0,398) es la misma que daría predecir siempre 13,5% (0,396). Lo que la red tiene es un poco de capacidad de ordenar las fotos, que es lo que mide el AUC. Sus probabilidades quedan entre 0,05 y 0,23, por eso un corte de 0,7 nunca dispara una compra.
+- **Precisión.** Con 12 velas, de 1.263 compras subieron 222 (17,6%), contra 13,5% al azar. Con 6 velas, 7,0% contra 6,6%: prácticamente nada.
+
+### Hallazgo 1 — Una regla simple de "rebote" logra lo mismo que la CNN
+
+Regla: **si la acción bajó, es más probable que rebote**. Se mide con un solo número de la foto, la altura del último cierre dentro del rango de la foto (más abajo, más probable el 1), sin entrenar nada. AUC por bloque, sobre las mismas fotos:
+
+| | cv1 | cv2 | cv3 | cv4 | Promedio |
+|---|---|---|---|---|---|
+| Posición del último cierre | 0,558 | 0,584 | 0,566 | 0,630 | **0,585** |
+| Cuánto bajó en las 12 semanas | 0,574 | 0,581 | 0,581 | 0,612 | **0,587** |
+| CNN 12 velas b/n | 0,544 | 0,549 | 0,582 | 0,600 | **0,569** |
+
+La regla le gana o empata a la red en todos los bloques, y su dirección es la misma en los cuatro. El Grad-CAM muestra que la red aprendió eso mismo (hallazgo 3).
+
+**Para la presentación.** Como planteó el profesor, que no dé bien también es un resultado. Con las herramientas que usamos (una CNN chica, solo la foto de las velas), el problema no se resuelve, y una regla de una línea llega a las mismas métricas. Hay dos explicaciones posibles para la regla, y conviene decir cuál es: **reversión** (las que cayeron tienden a rebotar un poco) o **volatilidad** (las que acaban de caer fuerte son las más volátiles, y con un umbral fijo de 8% cruzan más seguido el +8%, y también el −8%). Para separarlas: ver si la misma regla predice también "baja 8% o más" (`ret_4sem` del manifest).
+
+### Hallazgo 2 — Los errores son el ruido propio del mercado, no el modelo "viendo mal"
+
+![Grad-CAM aciertos](img/gradcam_aciertos_12velas_bn.png)
+![Grad-CAM errores](img/gradcam_errores_12velas_bn.png)
+
+Rojo empuja hacia "sube" y azul hacia "no sube". Las fotos son de cv4, que el modelo no vio.
+
+- **Falsos positivos** (dijo sube y no subió): son iguales a los aciertos. Misma caída y mismo piso, y el mapa resalta los mismos lugares. El modelo aplicó su regla y esta vez no hubo rebote. **La misma foto puede tener futuros distintos**, y por eso la precisión ronda el 18%.
+- **Falsos negativos** (dijo no sube y subió): acciones que ya venían subiendo y siguieron, por momentum o por una noticia. Con lo que muestra la foto no hay forma de verlo venir.
+
+### Hallazgo 3 — El modelo mira dónde está el vacío
+
+- **Aciertos de "sube":** el rojo está en las velas altas del principio. El modelo mira "de qué tan arriba venía".
+- **Aciertos de "no sube":** el azul está en las últimas velas, arriba a la derecha: "ya subió, está en el techo".
+- **Con 6 velas:** el rojo cae sobre la última vela negra grande, o sea "cayó fuerte la última semana, entonces rebota" (la reversión de corto plazo, Jegadeesh 1990).
+- **El fondo blanco también tiene peso** (el patrón cuadriculado). El modelo usa dónde no hay velas, es decir, la altura de las velas dentro de la foto. Es la misma información que usa la regla del hallazgo 1.
+
+### Hallazgo 4 — Color contra blanco y negro
+
+El color no cambia el resultado (AUC 0,570 contra 0,569) y tarda lo mismo (unos 4 minutos cada uno). Tiene sentido:
+
+- El color no agrega información: verde y rojo dicen lo mismo que hueca y rellena.
+- Solo la primera capa tiene más pesos (224 contra 80, sobre 42.785 en total), y en GPU el tiempo lo dominan otras cosas.
+
+**Conclusión:** el blanco y negro se justifica porque es más simple y no pierde información, no por velocidad. La única diferencia de costo es que las imágenes ocupan 3 canales en memoria.
+
+### Ajustes al notebook (`modelo_1_cnn_12velas_bn_v2.ipynb`)
+
+La arquitectura y el entrenamiento quedan igual. Cambia solo la evaluación:
+
+- **Vuelve el corte.** La red devuelve una probabilidad, y para armar la matriz de confusión (falsos positivos y negativos) hace falta convertirla en "compra / no compra". El 0,7 nunca se alcanza, porque la red no pasa de 0,23. El corte pasa a ser **la proporción de 1 de los bloques de train de cada vuelta**: comprar si la red da más probabilidad que el promedio histórico. Antes era un número fijo (0,135 o 0,066) calculado incluyendo el bloque de validación.
+- **Precisión por bloque**, comparada con la proporción de 1 de ese bloque, como dice la pregunta. Las proporciones van de 9,5% a 17,3%, así que comparar todo junto mezcla períodos muy distintos.
+- **Intervalo de confianza del 95%** para el AUC y para "precisión − proporción de 1". Se hace con **bootstrap por semanas**: se re-sortean las semanas de corte con reposición 1.000 veces, se recalcula la métrica cada vez y se toman los percentiles 2,5 y 97,5. Se sortean semanas y no fotos sueltas porque las acciones de una misma semana se mueven juntas. Lectura: **si el intervalo del AUC no incluye 0,5, y el de "precisión − proporción" no incluye 0, le gana al azar en ese bloque.** Probado con la regla del hallazgo 1, los intervalos del AUC por bloque miden unos ±0,05.
+- **Las 3 semillas también en la matriz y el intervalo.** Antes el AUC salía de 3 semillas pero la matriz salía solo de la semilla 0. Ahora se promedia la probabilidad de las 3.
+- **Minutos de entrenamiento** en la tabla de AUC, para comparar color contra b/n.
+
+**Semillas: por qué se usan.** La red arranca con pesos al azar y ve las fotos en orden al azar, así que dos corridas iguales dan resultados algo distintos. La semilla fija ese azar: sirve para que la corrida se pueda repetir y dé lo mismo. No se puede eliminar el azar, solo fijarlo. Correr varias semillas y promediar evita que una conclusión dependa de una corrida con suerte.
+
+**Elección de la época.** Elegir la época con la curva de validación y reportar el AUC de esa misma época infla un poco el resultado. Como la curva es suave cerca del pico, el efecto es chico. El número limpio va a ser el del test, que se usa una sola vez.
+
+**Resultado:** pendiente de correr `modelo_1_cnn_12velas_bn_v2.ipynb` en Colab.
