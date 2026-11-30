@@ -760,8 +760,8 @@ dataset/
 ![Curvas 12 velas b/n](img/curvas_12velas_bn.png)
 
 - **Sobreajuste temprano.** La pérdida de validación queda plana desde la época 1 y después sube, mientras el AUC de train llega a 0,9. Lo poco que hay se aprende en 3 a 5 épocas; después la red memoriza las fotos de train.
-- **Como probabilidad, no informa más que la proporción de 1.** La pérdida de validación en la mejor época (0,398) es la misma que daría predecir siempre 13,5% (0,396). Lo que la red tiene es un poco de capacidad de ordenar las fotos, que es lo que mide el AUC. Sus probabilidades quedan entre 0,05 y 0,23, por eso un corte de 0,7 nunca dispara una compra.
-- **Precisión.** Con 12 velas, de 1.263 compras subieron 222 (17,6%), contra 13,5% al azar. Con 6 velas, 7,0% contra 6,6%: prácticamente nada.
+- **Como probabilidad, no informa más que la proporción de 1.** La pérdida de validación en la mejor época (0,398) es la misma que daría predecir siempre 13,5% (0,396). Lo que la red tiene es un poco de capacidad de ordenar las fotos, que es lo que mide el AUC. Sus probabilidades quedan entre 0,05 y 0,23, por eso con un corte de 0,7 nunca diría "sube".
+- **Precisión.** Con 12 velas, de las 1.263 fotos en las que dijo "sube", subieron 222 (17,6%), contra 13,5% al azar. Con 6 velas, 7,0% contra 6,6%: prácticamente nada.
 
 ### Hallazgo 1 — Una regla simple de "rebote" logra lo mismo que la CNN
 
@@ -805,13 +805,22 @@ El color no cambia el resultado (AUC 0,570 contra 0,569) y tarda lo mismo (unos 
 
 ### Ajustes al notebook (`modelo_1_cnn_12velas_bn_v2.ipynb`)
 
-La arquitectura y el entrenamiento quedan igual. Cambia solo la evaluación:
+Cambios respecto de `modelo_1_cnn_12velas_bn.ipynb` (la corrida del 30/11). **No cambian** los datos, la arquitectura (filtros 8/16/32, kernel 3×3, dropout 0,5, densa de 16), el entrenamiento (30 épocas, Adam 0,001, batch 64, 3 semillas), la elección de la época, las curvas ni el Grad-CAM. Por eso **el AUC de validación por época tiene que dar igual** que en la corrida anterior, y la tabla de AUC es directamente comparable.
 
-- **Vuelve el corte, en 0,5.** La red devuelve una probabilidad, y para armar la matriz de confusión (falsos positivos y negativos) hace falta convertirla en "compra / no compra". Bajamos el corte de 0,7 a **0,5**: si la probabilidad es 0,5 o más es un 1, y si es menos es un 0. No lo bajamos hasta donde llega la red (0,23): si la red no dice que sí con al menos 50% de probabilidad, no dice que sí. Si no compra en ningún bloque, la tabla lo muestra como "sin compras", y eso también es un resultado. Antes el corte era 0,135 o 0,066, calculado incluyendo el bloque de validación.
-- **Precisión por bloque**, comparada con la proporción de 1 de ese bloque, como dice la pregunta. Las proporciones van de 9,5% a 17,3%, así que comparar todo junto mezcla períodos muy distintos.
-- **Intervalo de confianza del 95%** para el AUC y para "precisión − proporción de 1". Se hace con **bootstrap por semanas**: se re-sortean las semanas de corte con reposición 1.000 veces, se recalcula la métrica cada vez y se toman los percentiles 2,5 y 97,5. Se sortean semanas y no fotos sueltas porque las acciones de una misma semana se mueven juntas. Lectura: **si el intervalo del AUC no incluye 0,5, y el de "precisión − proporción" no incluye 0, le gana al azar en ese bloque.** El notebook evalúa siempre la red; la regla del hallazgo 1 se usó solo para probar el código fuera de Colab, y ahí los intervalos del AUC por bloque midieron unos ±0,05.
-- **Las 3 semillas también en la matriz y el intervalo.** Antes el AUC salía de 3 semillas pero la matriz salía solo de la semilla 0. Ahora se promedia la probabilidad de las 3.
-- **Minutos de entrenamiento** en la tabla de AUC, para comparar color contra b/n.
+| # | Qué | Antes | Ahora | Afecta a |
+|---|---|---|---|---|
+| 1 | Corte para decir "sube" | 0,135 (12 velas) y 0,066 (6 velas), calculados con todos los bloques, incluido el de validación | **0,5 fijo** para los tres datasets (`CORTE`): 0,5 o más es un 1, menos es un 0 | Matriz de confusión, precisión y recall de "sube", Grad-CAM (qué foto cuenta como acierto o error) |
+| 2 | Semillas en la evaluación | La matriz salía de un solo modelo, con la semilla 0 | Se entrenan las 3 semillas y se **promedia su probabilidad** | Matriz, tabla por bloque. El Grad-CAM sigue usando un solo modelo (el último de cv4) |
+| 3 | Tabla por bloque (nueva) | Solo la matriz y el reporte, todo junto | Por bloque: AUC, **IC 95% del AUC**, proporción de 1, veces que dijo "sube", precisión, **IC 95% de precisión − proporción** | Nueva salida; se guarda en `metricas <dataset>.csv` |
+| 4 | Intervalo de confianza (nuevo) | No había | Bootstrap de 1.000 re-sorteos de **semanas de corte**, percentiles 2,5 y 97,5 | Tabla por bloque |
+| 5 | Minutos de entrenamiento (nuevo) | No se medían | Columna `minutos` en la tabla de AUC | Comparación color contra b/n |
+| 6 | Carga de fotos | `cargar` devolvía fotos y etiquetas | También devuelve la semana de corte de cada foto, sacada del nombre del archivo | Solo se usa para el intervalo |
+
+**Qué se puede comparar con la corrida anterior:** la tabla de AUC y las curvas tienen que dar lo mismo. La matriz y el reporte **no son comparables** uno a uno, porque cambiaron el corte (0,135 → 0,5) y las semillas (1 → 3 promediadas). Con 0,5 es esperable que la red casi nunca diga "sube", porque en la corrida anterior sus probabilidades no pasaron de 0,23.
+
+**Por qué el corte vuelve, y por qué 0,5.** La red devuelve una probabilidad, y para armar la matriz de confusión (falsos positivos y negativos) hace falta convertirla en "sube / no sube". Bajamos el corte de 0,7 a 0,5. No lo bajamos hasta donde llega la red (0,23): si la red no dice que sí con al menos 50% de probabilidad, no dice que sí. Si nunca dice "sube" en un bloque, la tabla lo muestra como "nunca dijo sube", y eso también es un resultado.
+
+**Cómo leer el intervalo.** Se re-sortean las semanas de corte con reposición 1.000 veces, se recalcula la métrica cada vez y se toman los percentiles 2,5 y 97,5. Se sortean semanas y no fotos sueltas porque las acciones de una misma semana se mueven juntas. Si el intervalo del AUC no incluye 0,5, y el de "precisión − proporción" no incluye 0, la red le gana al azar en ese bloque. El notebook evalúa siempre la red: la regla del hallazgo 1 se usó solo para probar el código fuera de Colab, y ahí los intervalos del AUC por bloque midieron unos ±0,05.
 
 **Semillas: por qué se usan.** La red arranca con pesos al azar y ve las fotos en orden al azar, así que dos corridas iguales dan resultados algo distintos. La semilla fija ese azar: sirve para que la corrida se pueda repetir y dé lo mismo. No se puede eliminar el azar, solo fijarlo. Correr varias semillas y promediar evita que una conclusión dependa de una corrida con suerte.
 
