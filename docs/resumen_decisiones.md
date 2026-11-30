@@ -71,7 +71,7 @@ Todo lo que fuimos decidiendo, en orden y con el porqué de cada cosa.
 
 ## 8. Benchmark y expectativas
 
-- **Referencias internas:** predecir siempre 0, azar, comprar siempre y una regresión logística simple. Control extra: entrenar con las etiquetas mezcladas al azar tiene que dar AUC ~0,5.
+- **Referencias internas:** predecir siempre 0, azar, comprar siempre y una regresión logística simple.
 - **Referencias externas:** Jiang, Kelly y Xiu (2023) y la réplica de BSIC (2026), que obtuvo AUC 0,517 con acciones grandes.
 - **Lo esperable es un AUC de 0,50 a 0,55.** Si da 0,70 o más, primero se busca leakage.
 

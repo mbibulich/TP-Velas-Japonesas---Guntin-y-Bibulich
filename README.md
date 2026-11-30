@@ -26,13 +26,12 @@ TP-Velas-Japonesas/
 │   ├── datos.py                # descarga OHLCV con yfinance
 │   ├── etiquetas.py            # cortes de las fotos y etiqueta
 │   ├── imagenes.py             # dibuja foto larga y corta (solo con las velas de la foto)
-│   ├── modelos.py              # CNN A y CNN B (Keras Functional)
-│   └── evaluacion.py           # CV por bloques, test final, métricas, benchmark
+│   └── modelos.py              # VGG16 y modelo B (para más adelante)
 ├── notebooks/                  # notebooks cortos que llaman a src/ (se corren en Colab)
 │   ├── dataset_12velas_bn.ipynb         # fotos de 12 velas en blanco y negro (principal)
 │   ├── dataset_12velas_color.ipynb      # las mismas fotos, en color
 │   ├── dataset_6velas_bn.ipynb          # fotos de 6 velas en blanco y negro, horizonte de 2 semanas
-│   └── modelo_1_cnn_12velas_bn.ipynb    # modelo 1: CNN propia 3×3 en 12 velas b/n
+│   └── modelo_1_cnn_12velas_bn.ipynb    # modelo 1: CNN propia 3×3 en los tres datasets
 └── data/                       # NO va a GitHub: vive en Google Drive (ver abajo)
 ```
 
@@ -42,7 +41,7 @@ Los archivos de `src/` y `notebooks/` se van completando a medida que avanza el 
 
 | Qué | Dónde |
 |---|---|
-| Código (`src/`, `notebooks/`) y `config.yaml` | GitHub, con copia en Drive (`Codigos/`), que es la que lee Colab |
+| Código | GitHub, con copia de los notebooks en Drive (`Codigos/`), que es la que se corre |
 | Documentación (`docs/`) | GitHub |
 | Dataset (datos crudos, imágenes, manifest) y modelos entrenados | Google Drive (carpeta del TP) |
 | Bibliografía (textos/PDFs y resúmenes), informe, Colabs y transcripts | Google Drive (carpeta del TP) |
@@ -58,18 +57,15 @@ Los Colabs **no usan GitHub**: leen todo de la carpeta del TP en Drive.
 |---|---|
 | Notebooks del modelo | `Codigos/Collab - Modelos/` |
 | Notebooks de los datasets | `Codigos/Collab-Datasets/` |
-| `modelos.py`, `evaluacion.py` y `config.yaml` | `Codigos/src/` |
 | Datasets | `Datasets velas/` |
 | Resultados | `resultados/` |
 
-GitHub guarda una copia del mismo código y el historial. **Si se cambia `src/` o `config.yaml` acá, hay que subir el archivo también a `Codigos/src/`** (reemplazando el anterior).
-
-La carpeta del TP se busca por rutas concretas. No usar `glob("**")` sobre todo el Drive: recorre miles de imágenes y tarda muchísimo.
+Cada notebook tiene todo su código adentro. GitHub guarda una copia y el historial.
 
 ### Cómo guardar cambios
 
 - **Notebooks:** en Colab, *Archivo → Guardar una copia en GitHub*.
-- **Archivos `.py` y markdown:** editarlos en la compu y hacer `git push`, o editarlos directo en la web de GitHub. Los `.py` y `config.yaml`, además, se suben a Drive.
+- **Archivos `.py` y markdown:** editarlos en la compu y hacer `git push`, o editarlos directo en la web de GitHub.
 - Trabajar en ramas por persona o por tarea, y unirlas a `main` con pull requests. Así queda registrado quién cambió qué, lo cual también sirve para mostrar el proceso.
 
 ## Reproducibilidad

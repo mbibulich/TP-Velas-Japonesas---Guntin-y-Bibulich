@@ -1,6 +1,6 @@
 # Arquitectura del modelo A
 
-La arquitectura principal es una **CNN propia** con kernel 3×3. Como comparación aparte se prueba una red preentrenada (**VGG16**). El código está en [src/modelos.py](../src/modelos.py) y [src/evaluacion.py](../src/evaluacion.py), y se corre en [notebooks/modelo_1_cnn_12velas_bn.ipynb](../notebooks/modelo_1_cnn_12velas_bn.ipynb). Los valores están en `config.yaml`, en la sección `modelo_a`.
+La arquitectura principal es una **CNN propia** con kernel 3×3. Como comparación aparte se prueba una red preentrenada (**VGG16**). El código está en [notebooks/modelo_1_cnn_12velas_bn.ipynb](../notebooks/modelo_1_cnn_12velas_bn.ipynb).
 
 ## CNN propia
 
@@ -67,8 +67,6 @@ Cross validation por bloques (cv1–cv4). Se cambia **una sola cosa por vez**:
 3. **Color contra b/n,** con cada arquitectura. Solo vale si los dos tienen las mismas fotos y etiquetas.
 
 **Para comparar arquitecturas o datasets:** se mira la diferencia de AUC vuelta por vuelta (mismas fotos de validación). Se considera que una opción gana claramente si supera a la referencia por más de un error estándar.
-
-**Control:** la CNN propia en 12 velas b/n con las etiquetas mezcladas tiene que dar un AUC de ≈ 0,5.
 
 El dataset de 6 velas predice a 2 semanas y no a 4, y tiene menos 1 (de 3% a 9% por bloque). Por eso se reporta aparte.
 

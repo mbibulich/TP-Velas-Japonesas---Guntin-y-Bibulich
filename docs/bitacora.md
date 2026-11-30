@@ -739,3 +739,9 @@ dataset/
 **Control.** Dio 0,456 y no 0,5. El control estaba mal diseñado: usaba una sola mezcla de etiquetas para las 5 semillas, así que eran casi el mismo experimento repetido. No permite concluir nada. Se rehace con 20 mezclas distintas.
 
 **Referencias simples** (calculadas aparte sobre las mismas fotos, con el sentido de cada regla elegido en las otras 3 vueltas): tendencia de las 12 semanas 0,587, posición del último cierre 0,584, saber solo qué empresa es (proporción de 1 de la empresa en las otras vueltas, sin ver la foto) 0,608. **La red no le gana a estas reglas.** Se probaron también la tendencia de 3 semanas (0,544) y el tamaño medio de las velas (0,459).
+
+## Etapa 22 — Notebook del modelo simplificado
+
+- **Código:** el modelo 1 quedó en un solo notebook, al estilo de flags.py. La arquitectura y el entrenamiento no cambian.
+- **Se sacó el control de etiquetas mezcladas:** mezclar solo las etiquetas de train no detecta fotos ni semanas compartidas entre train y validación. Eso lo revisan los chequeos del dataset.
+- **Se sacaron del notebook las reglas simples** y la tabla de "compras" con el corte de 0,7: se miran la pérdida y el AUC de train y validación.

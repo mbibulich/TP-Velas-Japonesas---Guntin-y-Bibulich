@@ -38,7 +38,7 @@ bloques:
   cv4_2018-2022:  ["2018-01-01", "2022-12-31"]
   test_2023-2026: ["2023-01-01", "2026-12-31"]   # test final, se usa una sola vez
 
-modelo_a:                        # notebooks/modelo_1_cnn_12velas_bn.ipynb (ver docs/arquitectura.md)
+modelo_a:                        # los mismos valores están en notebooks/modelo_1_cnn_12velas_bn.ipynb
   semillas: [0, 1, 2, 3, 4]      # 5; subir a 10 si la variación entre semillas es comparable a las diferencias entre modelos
   lr: 0.001                      # Adam
   batch: 64

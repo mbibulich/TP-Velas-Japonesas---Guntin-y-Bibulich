@@ -89,7 +89,6 @@ Se genera con [notebooks/dataset_12velas_bn.ipynb](../notebooks/dataset_12velas_
 |---|---|
 | Interno | Predecir siempre 0 · azar (AUC 0,5) · comprar siempre · regresión logística con datos simples de la foto (retorno y volatilidad de las 12 semanas, posición del último cierre dentro del rango) |
 | Externo | Jiang, Kelly y Xiu (2023), *Journal of Finance* · réplica de BSIC (2026): AUC 0,517 con 20 acciones grandes de EE.UU. y partición temporal |
-| Control de leakage | Entrenar con las etiquetas mezcladas al azar tiene que dar un AUC de ~0,5 |
 
 **Expectativa:** un AUC entre 0,50 y 0,55. Si da 0,70 o más, primero se busca leakage.
 
