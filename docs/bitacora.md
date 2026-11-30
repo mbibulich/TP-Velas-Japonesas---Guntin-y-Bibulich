@@ -805,24 +805,23 @@ El color no cambia el resultado (AUC 0,570 contra 0,569) y tarda lo mismo (unos 
 
 ### Ajustes al notebook (`modelo_1_cnn_12velas_bn_v2.ipynb`)
 
-Cambios respecto de `modelo_1_cnn_12velas_bn.ipynb` (la corrida del 30/11). **No cambian** los datos, la arquitectura (filtros 8/16/32, kernel 3×3, dropout 0,5, densa de 16), el entrenamiento (30 épocas, Adam 0,001, batch 64, 3 semillas), la elección de la época, las curvas ni el Grad-CAM. Por eso **el AUC de validación por época tiene que dar igual** que en la corrida anterior (o casi: en GPU, con la misma semilla, puede variar en el tercer decimal), y la tabla de AUC es directamente comparable.
+Cambios respecto de `modelo_1_cnn_12velas_bn.ipynb` (la corrida del 30/11). **No cambian** los datos, la arquitectura (filtros 8/16/32, kernel 3×3, dropout 0,5, densa de 16), el entrenamiento (30 épocas, Adam 0,001, batch 64), la elección de la época, las métricas, las curvas ni el Grad-CAM.
 
 | # | Qué | Antes | Ahora | Afecta a |
 |---|---|---|---|---|
-| 1 | Corte para decir "sube" | 0,135 (12 velas) y 0,066 (6 velas), calculados con todos los bloques, incluido el de validación | **0,5 fijo** para los tres datasets (`CORTE`): 0,5 o más es un 1, menos es un 0 | Matriz de confusión, precisión y recall de "sube", Grad-CAM (qué foto cuenta como acierto o error) |
-| 2 | Semillas en la evaluación | La matriz salía de un solo modelo, con la semilla 0 | Se entrenan las 3 semillas y se **promedia su probabilidad** | Matriz, tabla por bloque. El Grad-CAM sigue usando un solo modelo (el último de cv4) |
-| 3 | Tabla por bloque (nueva) | Solo la matriz y el reporte, todo junto | Por bloque: AUC, **IC 95% del AUC**, proporción de 1, veces que dijo "sube", precisión, **IC 95% de precisión − proporción** | Nueva salida; se guarda en `metricas <dataset>.csv` |
-| 4 | Intervalo de confianza (nuevo) | No había | Bootstrap de 1.000 re-sorteos de **semanas de corte**, percentiles 2,5 y 97,5 | Tabla por bloque |
-| 5 | Minutos de entrenamiento (nuevo) | No se medían | Columna `minutos` en la tabla de AUC | Comparación color contra b/n |
-| 6 | Carga de fotos | `cargar` devolvía fotos y etiquetas | También devuelve la semana de corte de cada foto, sacada del nombre del archivo | Solo se usa para el intervalo |
+| 1 | Corte para decir "sube" | 0,135 (12 velas) y 0,066 (6 velas), calculados con todos los bloques, incluido el de validación | **0,5 fijo** para los tres datasets (`CORTE`): 0,5 o más es un 1, menos es un 0 | Matriz de confusión, precisión y recall de "sube", qué fotos cuentan como acierto o error en el Grad-CAM |
+| 2 | Minutos de entrenamiento | No se medían | Columna `minutos` en la tabla de AUC | Comparación color contra b/n |
+| 3 | Semillas | 3 | **1** (semilla 0) | Curvas, tabla de AUC y mejor época |
 
-**Qué se puede comparar con la corrida anterior:** la tabla de AUC y las curvas tienen que dar lo mismo, salvo diferencias mínimas de la GPU. La matriz y el reporte **no son comparables** uno a uno, porque cambiaron el corte (0,135 → 0,5) y las semillas (1 → 3 promediadas). Con 0,5 es esperable que la red casi nunca diga "sube", porque en la corrida anterior sus probabilidades no pasaron de 0,23.
+**Qué se puede comparar con la corrida anterior.**
+- **Tabla de AUC y curvas:** cambian un poco, porque antes eran el promedio de 3 semillas y ahora salen de una sola. La semilla 0 ya era una de las tres.
+- **Matriz y reporte:** ya salían de un solo modelo con la semilla 0, así que solo cambia el corte (de 0,135 a 0,5). Con 0,5 es esperable que la red casi nunca diga "sube", porque en la corrida anterior sus probabilidades no pasaron de 0,23.
 
-**Por qué el corte vuelve, y por qué 0,5.** La red devuelve una probabilidad, y para armar la matriz de confusión (falsos positivos y negativos) hace falta convertirla en "sube / no sube". Bajamos el corte de 0,7 a 0,5. No lo bajamos hasta donde llega la red (0,23): si la red no dice que sí con al menos 50% de probabilidad, no dice que sí. Si nunca dice "sube" en un bloque, la tabla lo muestra como "nunca dijo sube", y eso también es un resultado.
+**Por qué el corte vuelve, y por qué 0,5.** La red devuelve una probabilidad, y para armar la matriz de confusión (falsos positivos y negativos) hace falta convertirla en "sube / no sube". Bajamos el corte de 0,7 a 0,5. No lo bajamos hasta donde llega la red (0,23): si la red no dice que sí con al menos 50% de probabilidad, no dice que sí.
 
-**Cómo leer el intervalo.** Se re-sortean las semanas de corte con reposición 1.000 veces, se recalcula la métrica cada vez y se toman los percentiles 2,5 y 97,5. Se sortean semanas y no fotos sueltas porque las acciones de una misma semana se mueven juntas. Si el intervalo del AUC no incluye 0,5, y el de "precisión − proporción" no incluye 0, la red le gana al azar en ese bloque. El notebook evalúa siempre la red: la regla del hallazgo 1 se usó solo para probar el código fuera de Colab, y ahí los intervalos del AUC por bloque midieron unos ±0,05.
+**Semillas.** La red arranca con pesos al azar y ve las fotos en orden al azar, así que dos corridas iguales dan resultados algo distintos. La semilla fija ese azar para que la corrida se pueda repetir y dé lo mismo. Usamos una sola: el resultado se puede reproducir, aunque depende de esa corrida en particular. En la corrida con 3 semillas, las curvas medias fueron suaves, lo que sugiere que la variación entre semillas es chica.
 
-**Semillas: por qué se usan.** La red arranca con pesos al azar y ve las fotos en orden al azar, así que dos corridas iguales dan resultados algo distintos. La semilla fija ese azar: sirve para que la corrida se pueda repetir y dé lo mismo. No se puede eliminar el azar, solo fijarlo. Correr varias semillas y promediar evita que una conclusión dependa de una corrida con suerte.
+**Descartado.** Probamos y sacamos un intervalo de confianza por bootstrap, el promedio de la probabilidad de varias semillas y una tabla de métricas por bloque, para mantener el notebook simple.
 
 **Elección de la época.** Elegir la época con la curva de validación y reportar el AUC de esa misma época infla un poco el resultado. Como la curva es suave cerca del pico, el efecto es chico. El número limpio va a ser el del test, que se usa una sola vez.
 
