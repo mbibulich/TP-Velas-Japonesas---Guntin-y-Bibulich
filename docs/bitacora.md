@@ -745,3 +745,4 @@ dataset/
 - **Código:** el modelo 1 quedó en un solo notebook, al estilo de flags.py. La arquitectura y el entrenamiento no cambian.
 - **Se sacó el control de etiquetas mezcladas:** mezclar solo las etiquetas de train no detecta fotos ni semanas compartidas entre train y validación. Eso lo revisan los chequeos del dataset.
 - **Se sacaron del notebook las reglas simples** y la tabla de "compras" con el corte de 0,7: se miran la pérdida y el AUC de train y validación.
+- **Semillas:** de 5 a 3, para que la corrida sea más rápida.

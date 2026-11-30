@@ -65,7 +65,7 @@ Todo lo que fuimos decidiendo, en orden y con el porqué de cada cosa.
 - **Por qué así:** el 3×3 es el estándar y apilado ve patrones de varias velas; el pooling 2×2 deja que la red combine velas a su manera; el Flatten conserva el orden temporal; y una sola capa densa alcanza con pocas fotos.
 - **Sin regularizadores L1/L2, solo dropout:** combinados se interfieren.
 - **Sin early stopping:** 30 épocas, y la cantidad final se elige mirando dónde se separan las curvas de train y validación.
-- **5 semillas** por modelo, para separar diferencias reales del azar.
+- **3 semillas** por modelo, para separar diferencias reales del azar.
 - **Corte de 0,7** para decir "comprar", fijado antes de correr.
 - **VGG16 preentrenada** como comparación aparte, con la misma parte densa.
 

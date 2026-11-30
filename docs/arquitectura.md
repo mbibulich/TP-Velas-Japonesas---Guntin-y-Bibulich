@@ -37,7 +37,7 @@ Foto (64×72×1 en b/n · 64×72×3 en color · 64×36×1 en 6 velas), píxeles 
 | Batch | 64 | |
 | Épocas | 30, **sin early stopping** | Se entrena siempre la misma cantidad y se guarda la curva por época (pérdida de train, pérdida y AUC de validación). La cantidad de épocas del modelo final se elige donde el AUC medio de validación es máximo, antes de que las curvas de train y validación se separen |
 | Pesos por clase | **No** (primera prueba) | Se puede activar con `pesos_por_clase: true` para compararlo después |
-| Semillas | 5 por modelo | Para separar diferencias reales del azar del entrenamiento. Si la variación entre semillas es del tamaño de las diferencias entre modelos, se sube a 10 |
+| Semillas | 3 por modelo | Para separar diferencias reales del azar del entrenamiento. Si la variación entre semillas es del tamaño de las diferencias entre modelos, se sube a 10 |
 | Normalización | Dividir por 255 | Los PNG van de 0 a 255 y la red aprende mejor con valores entre 0 y 1. Al ser un número fijo, no genera leakage |
 | Píxeles invertidos al cargar | Tinta = 1, fondo = 0 | Ver la nota de abajo |
 | Data augmentation | No | Espejar invierte el tiempo o convierte una suba en una baja, y el zoom rompe la escala |
