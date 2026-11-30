@@ -805,7 +805,7 @@ El color no cambia el resultado (AUC 0,570 contra 0,569) y tarda lo mismo (unos 
 
 ### Ajustes al notebook (`modelo_1_cnn_12velas_bn_v2.ipynb`)
 
-Cambios respecto de `modelo_1_cnn_12velas_bn.ipynb` (la corrida del 30/11). **No cambian** los datos, la arquitectura (filtros 8/16/32, kernel 3×3, dropout 0,5, densa de 16), el entrenamiento (30 épocas, Adam 0,001, batch 64, 3 semillas), la elección de la época, las curvas ni el Grad-CAM. Por eso **el AUC de validación por época tiene que dar igual** que en la corrida anterior, y la tabla de AUC es directamente comparable.
+Cambios respecto de `modelo_1_cnn_12velas_bn.ipynb` (la corrida del 30/11). **No cambian** los datos, la arquitectura (filtros 8/16/32, kernel 3×3, dropout 0,5, densa de 16), el entrenamiento (30 épocas, Adam 0,001, batch 64, 3 semillas), la elección de la época, las curvas ni el Grad-CAM. Por eso **el AUC de validación por época tiene que dar igual** que en la corrida anterior (o casi: en GPU, con la misma semilla, puede variar en el tercer decimal), y la tabla de AUC es directamente comparable.
 
 | # | Qué | Antes | Ahora | Afecta a |
 |---|---|---|---|---|
@@ -816,7 +816,7 @@ Cambios respecto de `modelo_1_cnn_12velas_bn.ipynb` (la corrida del 30/11). **No
 | 5 | Minutos de entrenamiento (nuevo) | No se medían | Columna `minutos` en la tabla de AUC | Comparación color contra b/n |
 | 6 | Carga de fotos | `cargar` devolvía fotos y etiquetas | También devuelve la semana de corte de cada foto, sacada del nombre del archivo | Solo se usa para el intervalo |
 
-**Qué se puede comparar con la corrida anterior:** la tabla de AUC y las curvas tienen que dar lo mismo. La matriz y el reporte **no son comparables** uno a uno, porque cambiaron el corte (0,135 → 0,5) y las semillas (1 → 3 promediadas). Con 0,5 es esperable que la red casi nunca diga "sube", porque en la corrida anterior sus probabilidades no pasaron de 0,23.
+**Qué se puede comparar con la corrida anterior:** la tabla de AUC y las curvas tienen que dar lo mismo, salvo diferencias mínimas de la GPU. La matriz y el reporte **no son comparables** uno a uno, porque cambiaron el corte (0,135 → 0,5) y las semillas (1 → 3 promediadas). Con 0,5 es esperable que la red casi nunca diga "sube", porque en la corrida anterior sus probabilidades no pasaron de 0,23.
 
 **Por qué el corte vuelve, y por qué 0,5.** La red devuelve una probabilidad, y para armar la matriz de confusión (falsos positivos y negativos) hace falta convertirla en "sube / no sube". Bajamos el corte de 0,7 a 0,5. No lo bajamos hasta donde llega la red (0,23): si la red no dice que sí con al menos 50% de probabilidad, no dice que sí. Si nunca dice "sube" en un bloque, la tabla lo muestra como "nunca dijo sube", y eso también es un resultado.
 
