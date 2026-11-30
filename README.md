@@ -42,33 +42,34 @@ Los archivos de `src/` y `notebooks/` se van completando a medida que avanza el 
 
 | Qué | Dónde |
 |---|---|
-| Código (`src/`, `notebooks/`), `config.yaml` y documentación (`docs/`) | GitHub |
+| Código (`src/`, `notebooks/`) y `config.yaml` | GitHub, con copia en Drive (`Codigos/`), que es la que lee Colab |
+| Documentación (`docs/`) | GitHub |
 | Dataset (datos crudos, imágenes, manifest) y modelos entrenados | Google Drive (carpeta del TP) |
 | Bibliografía (textos/PDFs y resúmenes), informe, Colabs y transcripts | Google Drive (carpeta del TP) |
 | Ejecución (descarga, imágenes, entrenamiento) | Colab, con GPU |
 
 **Por qué así:** GitHub ordena el código y guarda el historial de cambios. Las imágenes y los modelos pesan demasiado para GitHub, y el cómputo lo pone Colab.
 
-### Primera celda de cada notebook en Colab
+### De dónde lee el código Colab
 
-```python
-from google.colab import drive
-drive.mount('/content/drive')
+Los Colabs **no usan GitHub**: leen todo de la carpeta del TP en Drive.
 
-!git clone https://github.com/mbibulich/TP-Velas-Japonesas---Guntin-y-Bibulich.git tp-velas
-%cd tp-velas
-!pip install -q -r requirements.txt
+| Qué | Dónde está en Drive |
+|---|---|
+| Notebooks del modelo | `Codigos/Collab - Modelos/` |
+| Notebooks de los datasets | `Codigos/Collab-Datasets/` |
+| `modelos.py`, `evaluacion.py` y `config.yaml` | `Codigos/src/` |
+| Datasets | `Datasets velas/` |
+| Resultados | `resultados/` |
 
-import glob  # la carpeta del TP no está en la raíz de MyDrive: se busca
-DATA_DIR = glob.glob('/content/drive/MyDrive/**/TP Final - Velas Japonesas/Datasets velas', recursive=True)[0]
-```
+GitHub guarda una copia del mismo código y el historial. **Si se cambia `src/` o `config.yaml` acá, hay que subir el archivo también a `Codigos/src/`** (reemplazando el anterior).
 
-Si el repo es privado, Colab necesita un token de GitHub para clonarlo. Otra opción es hacer el repo público.
+La carpeta del TP se busca por rutas concretas. No usar `glob("**")` sobre todo el Drive: recorre miles de imágenes y tarda muchísimo.
 
 ### Cómo guardar cambios
 
 - **Notebooks:** en Colab, *Archivo → Guardar una copia en GitHub*.
-- **Archivos `.py` y markdown:** editarlos en la compu y hacer `git push`, o editarlos directo en la web de GitHub.
+- **Archivos `.py` y markdown:** editarlos en la compu y hacer `git push`, o editarlos directo en la web de GitHub. Los `.py` y `config.yaml`, además, se suben a Drive.
 - Trabajar en ramas por persona o por tarea, y unirlas a `main` con pull requests. Así queda registrado quién cambió qué, lo cual también sirve para mostrar el proceso.
 
 ## Reproducibilidad
