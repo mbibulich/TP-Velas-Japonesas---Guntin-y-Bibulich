@@ -805,23 +805,22 @@ El color no cambia el resultado (AUC 0,570 contra 0,569) y tarda lo mismo (unos 
 
 ### Ajustes al notebook (`modelo_1_cnn_12velas_bn_v2.ipynb`)
 
-Cambios respecto de `modelo_1_cnn_12velas_bn.ipynb` (la corrida del 30/11). **No cambian** los datos, la arquitectura (filtros 8/16/32, kernel 3×3, dropout 0,5, densa de 16), el entrenamiento (30 épocas, Adam 0,001, batch 64), la elección de la época, las métricas, las curvas ni el Grad-CAM.
+Cambios respecto de `modelo_1_cnn_12velas_bn.ipynb` (la corrida del 30/11). **No cambian** los datos, la arquitectura (filtros 8/16/32, kernel 3×3, dropout 0,5, densa de 16), el entrenamiento (30 épocas, Adam 0,001, batch 64, 3 semillas), la elección de la época, las métricas, las curvas ni el Grad-CAM.
 
 | # | Qué | Antes | Ahora | Afecta a |
 |---|---|---|---|---|
 | 1 | Corte para decir "sube" | 0,135 (12 velas) y 0,066 (6 velas), calculados con todos los bloques, incluido el de validación | **0,5 fijo** para los tres datasets (`CORTE`): 0,5 o más es un 1, menos es un 0 | Matriz de confusión, precisión y recall de "sube", qué fotos cuentan como acierto o error en el Grad-CAM |
 | 2 | Minutos de entrenamiento | No se medían | Columna `minutos` en la tabla de AUC | Comparación color contra b/n |
-| 3 | Semillas | 3 | **1** (semilla 0) | Curvas, tabla de AUC y mejor época |
 
 **Qué se puede comparar con la corrida anterior.**
-- **Tabla de AUC y curvas:** cambian un poco, porque antes eran el promedio de 3 semillas y ahora salen de una sola. La semilla 0 ya era una de las tres.
+- **Tabla de AUC y curvas:** tienen que dar lo mismo que antes (o casi: en GPU, con la misma semilla, puede variar en el tercer decimal).
 - **Matriz y reporte:** ya salían de un solo modelo con la semilla 0, así que solo cambia el corte (de 0,135 a 0,5). Con 0,5 es esperable que la red casi nunca diga "sube", porque en la corrida anterior sus probabilidades no pasaron de 0,23.
 
 **Por qué el corte vuelve, y por qué 0,5.** La red devuelve una probabilidad, y para armar la matriz de confusión (falsos positivos y negativos) hace falta convertirla en "sube / no sube". Bajamos el corte de 0,7 a 0,5. No lo bajamos hasta donde llega la red (0,23): si la red no dice que sí con al menos 50% de probabilidad, no dice que sí.
 
-**Semillas.** La red arranca con pesos al azar y ve las fotos en orden al azar, así que dos corridas iguales dan resultados algo distintos. La semilla fija ese azar para que la corrida se pueda repetir y dé lo mismo. Usamos una sola: el resultado se puede reproducir, aunque depende de esa corrida en particular. En la corrida con 3 semillas, las curvas medias fueron suaves, lo que sugiere que la variación entre semillas es chica.
+**Semillas.** La red arranca con pesos al azar y ve las fotos en orden al azar, así que dos corridas iguales dan resultados algo distintos. La semilla fija ese azar para que la corrida se pueda repetir y dé lo mismo. Usamos 3 y **promediamos el AUC**: cada semilla da un AUC algo distinto, y el promedio estima qué tan buena es la arquitectura, no una corrida con suerte. Sacarlas no elimina el azar, solo hace que los números no se puedan reproducir. Con una sola no sabríamos si una diferencia es real; por ejemplo, color contra b/n difiere en 0,001, muy por debajo de lo que puede variar entre semillas. No se promedian las probabilidades de los 3 modelos, porque eso arma un modelo distinto (un "comité" de redes); la matriz y el Grad-CAM salen de un solo modelo, con la semilla 0. Probamos con una sola semilla y volvimos a 3.
 
-**Descartado.** Probamos y sacamos un intervalo de confianza por bootstrap, el promedio de la probabilidad de varias semillas y una tabla de métricas por bloque, para mantener el notebook simple.
+**Descartado.** Probamos y sacamos un intervalo de confianza por bootstrap, el promedio de la probabilidad de las semillas y una tabla de métricas por bloque, para mantener el notebook simple.
 
 **Elección de la época.** Elegir la época con la curva de validación y reportar el AUC de esa misma época infla un poco el resultado. Como la curva es suave cerca del pico, el efecto es chico. El número limpio va a ser el del test, que se usa una sola vez.
 
