@@ -62,7 +62,7 @@ La red devuelve, para cada foto, una probabilidad de que la acción suba 8% o m�
 
 Cross validation por bloques (cv1–cv4). Se cambia **una sola cosa por vez**:
 
-1. **CNN propia en los tres datasets:** 12-4 b/n (principal), 12-4 color y 6-4 b/n (notebook del modelo B).
+1. **CNN propia en los tres datasets:** 12-4 b/n (principal), 12-4 color y 6-4 b/n.
 2. **VGG16 contra la CNN propia,** en los datasets de 12 velas.
 3. **Color contra b/n,** con cada arquitectura. Solo vale si los dos tienen las mismas fotos y etiquetas.
 
