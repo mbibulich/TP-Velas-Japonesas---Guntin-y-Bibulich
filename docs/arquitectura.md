@@ -62,20 +62,21 @@ La red devuelve, para cada foto, una probabilidad de que la acción suba 8% o m�
 
 Cross validation por bloques (cv1–cv4). Se cambia **una sola cosa por vez**:
 
-1. **CNN propia en los tres datasets:** 12-4 b/n (principal), 12-4 color y 6-2 b/n.
+1. **CNN propia en los tres datasets:** 12-4 b/n (principal), 12-4 color y 6-4 b/n (notebook del modelo B).
 2. **VGG16 contra la CNN propia,** en los datasets de 12 velas.
 3. **Color contra b/n,** con cada arquitectura. Solo vale si los dos tienen las mismas fotos y etiquetas.
 
 **Para comparar arquitecturas o datasets:** se mira la diferencia de AUC vuelta por vuelta (mismas fotos de validación). Se considera que una opción gana claramente si supera a la referencia por más de un error estándar.
 
-El dataset de 6 velas predice a 2 semanas y no a 4, y tiene menos 1 (de 3% a 9% por bloque). Por eso se reporta aparte.
+El primer dataset de 6 velas predecía a 2 semanas: cambiaba la pregunta y se descartó (ver bitácora, etapa 24). El nuevo predice a 4 semanas con los mismos cortes que el de 12 velas.
 
 ## Estado de los datasets en Drive (29/11)
 
 | Dataset | Empresas | Fotos | % de 1 en cv1–cv4 | Estado |
 |---|---|---|---|---|
 | 12-4 b/n | 77 | 4.871 | 9,5% a 17,3% | Bien |
-| 6-2 b/n | 77 | 10.126 | 3,2% a 9,1% | Bien, pero con pocos 1: cv3 tiene ~62 |
+| 6-2 b/n | 77 | 10.126 | 3,2% a 9,1% | Descartado: predice a 2 semanas, otra pregunta |
+| 6-4 b/n | 77 | 4.871 | 9,5% a 17,3% | Bien: mismas fotos y etiquetas que 12-4 b/n; solo cambian las velas dibujadas |
 | 12-4 color | 77 | 4.871 | 9,5% a 17,3% | Bien: mismas fotos, etiquetas y formas que b/n; solo cambia el color |
 
 El color no es del todo redundante: en b/n no se distingue si sube o baja una vela con cuerpo de 1 o 2 px. Son el 11,4% de las velas, y el 75% de las fotos tiene al menos una.

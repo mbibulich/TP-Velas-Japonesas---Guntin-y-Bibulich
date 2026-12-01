@@ -55,7 +55,7 @@ Carpetas en Google Drive (dentro de "TP Final - Velas Japonesas"):
 ```
 Datasets velas/
   12-4 blanco y negro/     ← notebooks/dataset_12velas_bn.ipynb (dataset principal)
-  6-2 blanco y negro/      ← notebooks/dataset_6velas_bn.ipynb
+  6-4 blanco y negro/      ← notebooks/dataset_6velas_4sem_bn.ipynb
   12-4 color/              ← notebooks/dataset_12velas_color.ipynb
      cada una con:
        imagenes.zip        (las fotos en imagenes/<bloque>/<0|1>/; el notebook del modelo lo descomprime en Colab)

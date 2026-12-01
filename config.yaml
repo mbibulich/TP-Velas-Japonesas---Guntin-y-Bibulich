@@ -48,8 +48,8 @@ modelo_a:                        # los mismos valores están en notebooks/modelo
   pesos_por_clase: false         # primera prueba sin pesos por clase
   corte: 0.7                     # probabilidad mínima para decir "comprar" (fijado antes de correr)
   kernels: [3]                   # kernel de la CNN propia; con [3, 5] el notebook del modelo compara 3x3 y 5x5
-  vgg16: [12-4_bn, color]        # arquitectura aparte para comparar; no en 6-2 (la foto de 36 px es muy angosta)
+  vgg16: [12-4_bn, color]        # arquitectura aparte para comparar; no en 6-4 (la foto de 36 px es muy angosta)
   bloques:                       # bloques de la CNN propia según la ventana (como Jiang et al.)
     12-4_bn: 3
     color: 3
-    6-2_bn: 2                    # foto de 6 velas: ventana más corta, red más chica
+    6-4_bn: 2                    # foto de 6 velas: ventana más corta, red más chica

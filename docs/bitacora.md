@@ -825,3 +825,23 @@ Cambios respecto de `modelo_1_cnn_12velas_bn.ipynb` (la corrida del 30/11). **No
 **Elección de la época.** Elegir la época con la curva de validación y reportar el AUC de esa misma época infla un poco el resultado. Como la curva es suave cerca del pico, el efecto es chico. El número limpio va a ser el del test, que se usa una sola vez.
 
 **Resultado:** pendiente de correr `modelo_1_cnn_12velas_bn_v2.ipynb` en Colab.
+
+## Etapa 24 — Cambiar la ventana sin cambiar la pregunta
+
+**Qué pasó.** El dataset de 6 velas servía para probar si la red necesita ver 3 meses o le alcanza con 1,5. Pero, además de la ventana, cambiaba otras cosas: predecía a 2 semanas en vez de 4, cortaba cada 8 semanas en vez de 16 y tenía muchos menos 1 (de 3% a 9% por bloque, contra 9,5% a 17,3%). Subir 8% en 2 semanas es mucho más raro que en 4. Sin darnos cuenta, estábamos respondiendo **otra pregunta**, y su AUC no se podía comparar con el de 12 velas: no se sabía si la diferencia venía de mirar menos velas o de predecir otra cosa.
+
+**Aprendizaje.** Cambiar la ventana parecía un solo cambio, pero arrastraba la pregunta con él. Fue difícil de ver porque el notebook corría bien, los chequeos pasaban y el AUC daba parecido (0,578). Solo apareció al preguntarnos qué significa un 1 en cada dataset. Para comparar una decisión de diseño hay que mantener fija la pregunta (horizonte, umbral, empresas y fechas) y cambiar una sola cosa por vez.
+
+**Opciones que evaluamos.**
+- **6 velas que predicen 4 semanas (elegida):** cambia solo cuánto pasado ve la red. La pregunta es la misma.
+- **Más velas (por ejemplo 24) que predicen 4:** válida, pero obliga a cambiar el ancho de la foto o de las velas, que es un segundo cambio. Queda para más adelante.
+- **12 velas con empresas más volátiles:** sube la proporción de 1, pero cambia el universo de la pregunta, y elegir empresas por volatilidad exige usar solo datos anteriores a 2006 para no mirar el futuro.
+- **12 velas que predicen 8% en 6 semanas:** más 1, pero cambia la pregunta (dice 4 semanas). Si el AUC mejora, no sabríamos si la red aprende mejor o si la pregunta es más fácil.
+
+**Qué hicimos.**
+- Eliminamos el dataset 6-2 (`dataset_6velas_bn.ipynb` sale del repositorio; la carpeta `6-2 blanco y negro` se borra a mano en Drive).
+- Nuevo `dataset_6velas_4sem_bn.ipynb`: 6 velas de foto, 4 semanas de horizonte, 8% de umbral. Usa **los mismos cortes que el dataset de 12 velas**: misma semilla de desfase, un corte cada 16 semanas, y la purga y los datos faltantes se revisan con las 12 velas anteriores al corte. Así las fotos son las mismas empresas y fechas, con la misma etiqueta. Solo cambia cuántas velas se dibujan (foto de 64×36). Guarda en `Datasets velas/6-4 blanco y negro`.
+- Corrido con datos reales: 4.871 fotos, 288 purgadas, los mismos % de 1 por bloque que 12 velas, y un chequeo nuevo que lo compara con el manifest de 12 velas: 4.871 fotos en los dos, 4.871 con la misma etiqueta.
+- Nuevo `modelo_B_cnn_6velas_bn.ipynb`: el mismo código del modelo 1 (3 semillas, 30 épocas, corte 0,5, Grad-CAM), solo con el dataset 6-4. Usa 2 bloques convolucionales, como antes con 6 velas: la foto es la mitad de ancha, así que la capa densa recibe los mismos 2.304 números que en 12 velas. Guarda en `resultados/modeloB`.
+
+**Resultado:** pendiente de correr el modelo B en Colab. Como las fotos y etiquetas son las mismas, la comparación con 12 velas es directa, bloque por bloque.

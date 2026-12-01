@@ -30,7 +30,7 @@ TP-Velas-Japonesas/
 ├── notebooks/                  # notebooks cortos que llaman a src/ (se corren en Colab)
 │   ├── dataset_12velas_bn.ipynb         # fotos de 12 velas en blanco y negro (principal)
 │   ├── dataset_12velas_color.ipynb      # las mismas fotos, en color
-│   ├── dataset_6velas_bn.ipynb          # fotos de 6 velas en blanco y negro, horizonte de 2 semanas
+│   ├── dataset_6velas_4sem_bn.ipynb     # fotos de 6 velas en blanco y negro, horizonte de 4 semanas (mismos cortes que 12 velas)
 │   └── modelo_1_cnn_12velas_bn.ipynb    # modelo 1: CNN propia 3×3 en los tres datasets
 └── data/                       # NO va a GitHub: vive en Google Drive (ver abajo)
 ```
