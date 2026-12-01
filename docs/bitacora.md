@@ -847,3 +847,10 @@ Cambios respecto de `modelo_1_cnn_12velas_bn.ipynb` (la corrida del 30/11). **No
 **Resultado:** pendiente de correr en Colab. Como las fotos y etiquetas son las mismas, la comparación con 12 velas es directa, bloque por bloque.
 
 **Cuidado al comparar 6 con 12 velas.** Además de las velas, cambia la cantidad de bloques (2 contra 3). Para separar los dos efectos, se puede correr también 6 velas con 3 bloques como control.
+
+---
+
+## Pendiente para la presentación final
+
+- **Comparar con el S&P 500 y el desvío estándar.** Originalmente queríamos comparar con el S&P 500 y con el desvío estándar, para ver si una suba era relevante (ver etapa 4: umbral de +1 desvío, y la "vara natural" de comprar el índice sin mirar). Contar por qué lo dejamos y con qué nos quedamos (8% fijo).
+- **Por qué el S&P 500.** Es el mercado más estándar y más conocido: lo primero que miraría alguien que empieza a invertir. Por eso sirve como base o punto de comparación.
