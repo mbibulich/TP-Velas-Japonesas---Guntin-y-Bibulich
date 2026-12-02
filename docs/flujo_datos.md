@@ -55,7 +55,7 @@ flowchart LR
 | **Qué lee** | La forma y la ubicación de 12 velas semanales, hasta *t* |
 | **Qué NO lee** | Volumen, empresa, sector, fecha, precio en dólares, nada posterior a *t* |
 | **Salida** | Probabilidad de que la acción suba 8% o más en las 4 semanas siguientes |
-| **Decisión** | "Comprar" si la probabilidad es 0,7 o más (corte fijado antes de correr) |
+| **Decisión** | "Sube" si la probabilidad es 0,5 o más (al principio el corte era 0,7; la red nunca lo alcanzaba) |
 | **Se compara contra** | La etiqueta real (0/1) |
 
 ## 4. Partición en el tiempo
@@ -89,7 +89,7 @@ gantt
 
 ## 6. ¿El techo y el piso de la foto le enseñan algo falso al modelo?
 
-No. Con 2.178 fotos reales, el precio supera el techo de la foto el **43%** de las veces en el mes siguiente. La proporción de subas fuertes fue la misma esté donde esté el último cierre (~20% abajo, en el medio o arriba). El techo es el máximo del pasado, el mismo que ve cualquiera que mira el gráfico. Ver la etapa 13 de la bitácora.
+No. Con 2.178 fotos reales, el precio supera el techo de la foto el **43%** de las veces en el mes siguiente. La proporción de subas fuertes fue la misma esté donde esté el último cierre (~20% abajo, en el medio o arriba). El techo es el máximo del pasado, el mismo que ve cualquiera que mira el gráfico. Ver la [etapa 7 de la bitácora](bitacora.md#etapa-7--la-escala-de-la-foto-no-enseña-un-techo).
 
 ## 7. Señales de alarma al ver resultados
 

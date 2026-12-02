@@ -43,12 +43,12 @@ modelo_a:                        # los mismos valores están en notebooks/modelo
   lr: 0.001                      # Adam
   batch: 64
   epocas: 30                     # sin early stopping: siempre 30 épocas; se mira la curva por época en la CV
-  dropout: 0.3                   # un solo dropout, después del Flatten
-  neuronas_densa: 64             # una capa densa oculta (ReLU) antes de la salida
-  pesos_por_clase: false         # primera prueba sin pesos por clase
-  corte: 0.7                     # probabilidad mínima para decir "comprar" (fijado antes de correr)
-  kernels: [3]                   # kernel de la CNN propia; con [3, 5] el notebook del modelo compara 3x3 y 5x5
-  vgg16: [12-4_bn, color]        # arquitectura aparte para comparar; no en 6-4 (la foto de 36 px es muy angosta)
+  filtros: [8, 16, 32]           # uno por bloque convolucional (6 velas usa solo los dos primeros)
+  dropout: 0.5                   # un solo dropout, después del Flatten
+  neuronas_densa: 16             # una capa densa oculta (ReLU) antes de la salida
+  pesos_por_clase: true          # "balanced": cada clase pesa lo mismo en total
+  corte: 0.5                     # 1 ("sube") si la probabilidad es 0,5 o más
+  kernels: [3]                   # kernel de la CNN propia
   bloques:                       # bloques de la CNN propia según la ventana (como Jiang et al.)
     12-4_bn: 3
     color: 3
