@@ -8,9 +8,8 @@ Los números salen de precios ajustados de Yahoo Finance (`yfinance`), descargad
 
 ## Etapa 0 — Punto de partida
 
-- **Consigna del profesor:** clasificación binaria de imágenes de velas con una etiqueta financiera objetiva (su ejemplo: "+5% un mes después"), píxeles entre 0 y 1, comparar una foto larga contra una foto larga más una corta, y "no se compliquen".
 - **Nuestra primera idea:** que una red encontrara patrones de velas sola y ver si coincidían con los 16 de los manuales. La segunda: que aprendiera esos 16 patrones y comparar su peso en 5 sectores.
-- **Decisión:** partir de la consigna. Las primeras ideas eran varias investigaciones en una, y reconocer un patrón no dice qué pasa después con el precio.
+- **Decisión:** una clasificación binaria de fotos de velas, con una etiqueta objetiva: qué hizo el precio después. Las primeras ideas eran varias investigaciones en una, y reconocer un patrón no dice qué pasa después con el precio.
 
 ## Etapa 1 — Tipo de pregunta
 
@@ -63,7 +62,7 @@ Los números salen de precios ajustados de Yahoo Finance (`yfinance`), descargad
 
 ## Etapa 8 — Pregunta simplificada, período y cross validation
 
-- **De 60 velas diarias a 12 semanales,** con horizonte de 4 semanas. Misma mirada de 3 meses, sin el ruido diario; lo sugirió el profesor.
+- **De 60 velas diarias a 12 semanales,** con horizonte de 4 semanas. Misma mirada de 3 meses, sin el ruido diario.
 - **Período:** 2006 a octubre de 2026. 2005 se usa solo para elegir las empresas; al principio la primera foto usaba velas de 2005, y lo corregimos.
 - **Cross validation con 4 bloques de años** (2006–09 crisis, 2010–13 recuperación, 2014–17 calma, 2018–22 COVID y tasas): cada foto de 2006–2022 valida una vez y se ve si el modelo funciona igual en una crisis que en un mercado calmo.
 - **Test 2023–2026 aparte, usado una sola vez:** en la CV algunas vueltas entrenan con años posteriores a los que validan, así que solo el test simula el uso real.

@@ -11,7 +11,7 @@ Versión final, con cómo cambió cada decisión. El porqué de cada cambio est�
 
 | Elemento | Primera versión | Final | Por qué cambió |
 |---|---|---|---|
-| Velas de la foto | 60 diarias (~3 meses) | 12 semanales (~3 meses) | Misma mirada con menos ruido diario; lo sugirió el profesor |
+| Velas de la foto | 60 diarias (~3 meses) | 12 semanales (~3 meses) | Misma mirada con menos ruido diario |
 | Horizonte | 20 días hábiles | 4 semanas | Coherente con velas semanales |
 | Qué es una "suba" | Más de 1 desvío de la volatilidad de la acción | 8% fijo | Más simple de explicar y verificar. La diferencia de volatilidad entre empresas queda como limitación |
 | Salida | Tres clases (sube / estable / baja) | Binaria | Una sola pregunta y clases menos repartidas. La multiclase queda como próximo paso |
@@ -102,4 +102,4 @@ En validación la red le gana al azar por poco; en el test queda prácticamente 
 
 ## Próximos pasos
 
-Salida multiclase, suba relativa al S&P 500 o a la volatilidad de la acción, max pooling de 2×1, sumar una foto de corto plazo en otra rama de la red (el experimento que propuso el profesor) y ver si la red también anticipa caídas de 8%.
+Salida multiclase, suba relativa al S&P 500 o a la volatilidad de la acción, max pooling de 2×1, sumar una foto de corto plazo en otra rama de la red y ver si la red también anticipa caídas de 8%.

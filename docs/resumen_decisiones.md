@@ -4,8 +4,7 @@ Las decisiones en una página, en orden, con lo que cambió en el camino. El det
 
 ## 1. Punto de partida
 
-- **Consigna del profe:** clasificación binaria de imágenes de velas, etiqueta con un criterio financiero objetivo, píxeles de 0 a 1, comparar una foto larga contra una foto larga más una corta, y "no se compliquen".
-- **Primera idea del equipo, descartada:** que la red encontrara patrones de velas sola y los comparara con los 16 de los manuales, o que aprendiera esos 16 patrones por sector. Eran varias investigaciones en una, y reconocer un patrón no dice qué pasa después con el precio.
+- **Primera idea del equipo, descartada:** que la red encontrara patrones de velas sola y los comparara con los 16 de los manuales, o que aprendiera esos 16 patrones por sector. Eran varias investigaciones en una, y reconocer un patrón no dice qué pasa después con el precio. Pasamos a una clasificación binaria con una etiqueta objetiva: qué hizo el precio después.
 
 ## 2. Tipo de pregunta
 
@@ -25,7 +24,7 @@ Las decisiones en una página, en orden, con lo que cambió en el camino. El det
 
 > ¿Puede una CNN que ve 12 velas semanales (~3 meses) anticipar si la acción sube 8% o más en las 4 semanas siguientes, acertando más que eligiendo al azar?
 
-- **De 60 velas diarias a 12 semanales:** misma mirada de 3 meses, sin el ruido diario. Lo sugirió el profe.
+- **De 60 velas diarias a 12 semanales:** misma mirada de 3 meses, sin el ruido diario.
 - **De "+1 desvío de la acción" a 8% fijo:** el umbral relativo igualaba las empresas, pero era difícil de explicar y verificar. El 8% es simple; la diferencia de volatilidad queda como limitación. También evaluamos medir la suba frente al S&P 500, pero complejizaba la pregunta.
 - **Estable o baja = 0:** no comprar también es una decisión útil.
 
