@@ -9,7 +9,7 @@ Trabajo final de Ciencia de Datos (Guntin y Bibulich). Una red convolutiva mira 
 - Cómo llegamos a ese diseño: [docs/bitacora.md](docs/bitacora.md)
 - Resumen de las decisiones: [docs/resumen_decisiones.md](docs/resumen_decisiones.md)
 - Qué entra y qué sale del modelo, y control de leakage: [docs/flujo_datos.md](docs/flujo_datos.md)
-- Qué arquitectura comparamos y cómo decidimos: [docs/arquitectura.md](docs/arquitectura.md)
+- La red, de la versión acordada a la final: [docs/arquitectura.md](docs/arquitectura.md)
 
 ## Estructura
 
@@ -23,7 +23,7 @@ TP-Velas-Japonesas/
 │   ├── bitacora.md             # log de decisiones para el informe
 │   ├── resumen_decisiones.md   # las decisiones en una página
 │   ├── flujo_datos.md          # entrada/salida del modelo y control de leakage
-│   ├── arquitectura.md         # qué CNN comparamos y regla de decisión
+│   ├── arquitectura.md         # la CNN: versión inicial, final y por qué cambió
 │   └── img/                    # figuras de los docs
 ├── notebooks/                  # cada notebook tiene todo su código adentro (se corren en Colab)
 │   ├── dataset_12velas_bn.ipynb         # fotos de 12 velas en blanco y negro (principal)
