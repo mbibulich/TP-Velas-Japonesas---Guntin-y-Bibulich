@@ -83,4 +83,4 @@ El color no es del todo redundante: en b/n no se distingue si sube o baja una ve
 
 ## Modelo B
 
-Usa el mismo tronco de la CNN propia para la foto larga y le suma otra rama para la foto corta. Las dos se juntan después del Flatten y siguen con la misma parte densa (`modelos.cnn_b`).
+Usa el mismo tronco de la CNN propia para la foto larga y le suma otra rama para la foto corta. Las dos se juntan después del Flatten y siguen con la misma parte densa. No se llegó a implementar en los notebooks: hubo un borrador en `src/modelos.py`, que se eliminó porque ningún notebook lo usaba (queda en el historial de git).

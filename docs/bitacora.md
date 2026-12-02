@@ -724,7 +724,7 @@ dataset/
 
 **Normalización.** Los PNG guardan cada píxel de 0 a 255, y se dividen por 255 para que queden entre 0 y 1, como pidió el profesor: la red aprende mejor con valores chicos. Es un número fijo, así que no usa datos y no genera leakage.
 
-**Cómo se implementó.** `src/modelos.py` (arquitecturas), `src/evaluacion.py` (CV sin early stopping, curva por época, corte de 0,7) y `notebooks/modelo_1_cnn_12velas_bn.ipynb`, que suma una sección de curvas por época. La lógica del entrenamiento se probó con un modelo simulado. La red real se va a correr en Colab.
+**Cómo se implementó.** En ese momento, con dos módulos de Python aparte (`modelos.py` con las arquitecturas y `evaluacion.py` con la CV sin early stopping, la curva por época y el corte de 0,7) que importaba `notebooks/modelo_1_cnn_12velas_bn.ipynb`. La lógica del entrenamiento se probó con un modelo simulado. Después todo pasó a un solo notebook y esos módulos se eliminaron; quedan en el historial de git.
 
 **Orden de las corridas.** Se empieza por el modelo 1 (CNN propia 3×3 en 12 velas b/n) con su control de etiquetas mezcladas. Los demás se activan después, con `CORRER` en el notebook 03. Se sacaron del repo los notebooks 02, 04 y 05, que eran plantillas vacías.
 

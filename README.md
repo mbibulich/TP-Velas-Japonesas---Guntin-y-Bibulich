@@ -21,13 +21,7 @@ TP-Velas-Japonesas/
 │   ├── flujo_datos.md          # entrada/salida del modelo y control de leakage
 │   ├── arquitectura.md         # qué CNN comparamos y regla de decisión
 │   └── img/                    # figuras de los docs
-├── src/                        # código reutilizable (.py), lo importan los notebooks
-│   ├── seleccion.py            # elige las empresas (7 por sector, volumen 2005)
-│   ├── datos.py                # descarga OHLCV con yfinance
-│   ├── etiquetas.py            # cortes de las fotos y etiqueta
-│   ├── imagenes.py             # dibuja foto larga y corta (solo con las velas de la foto)
-│   └── modelos.py              # VGG16 y modelo B (para más adelante)
-├── notebooks/                  # notebooks cortos que llaman a src/ (se corren en Colab)
+├── notebooks/                  # cada notebook tiene todo su código adentro (se corren en Colab)
 │   ├── dataset_12velas_bn.ipynb         # fotos de 12 velas en blanco y negro (principal)
 │   ├── dataset_12velas_color.ipynb      # las mismas fotos, en color
 │   ├── dataset_6velas_4sem_bn.ipynb     # fotos de 6 velas en blanco y negro, horizonte de 4 semanas (mismos cortes que 12 velas)
@@ -35,7 +29,6 @@ TP-Velas-Japonesas/
 └── data/                       # NO va a GitHub: vive en Google Drive (ver abajo)
 ```
 
-Los archivos de `src/` y `notebooks/` se van completando a medida que avanza el trabajo.
 
 ## Cómo trabajamos: GitHub + Drive + Colab
 
