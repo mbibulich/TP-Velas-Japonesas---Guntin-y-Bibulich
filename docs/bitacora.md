@@ -1,8 +1,23 @@
 # Bitácora de la investigación
 
-Cómo fue cambiando el trabajo, una etapa por decisión: qué probamos, qué decidimos y por qué. El diseño final está en [diseno.md](diseno.md) y la red en [arquitectura.md](arquitectura.md).
+Cómo fue cambiando el trabajo, una etapa por decisión: qué probamos, qué decidimos y por qué. El diseño final (datos, control de leakage, red y resultado) está en [diseno.md](diseno.md).
 
 Los números salen de precios ajustados de Yahoo Finance (`yfinance`), descargados en noviembre de 2026.
+
+## Resumen: cómo cambiaron las decisiones clave
+
+| Decisión | Primero | Final | Etapa |
+|---|---|---|---|
+| Pregunta | Patrones de velas de los manuales | ¿Sube 8% o más en 4 semanas? (binaria) | [0](#etapa-0--punto-de-partida), [1](#etapa-1--tipo-de-pregunta) |
+| Qué es una "suba" | Más de 1 desvío de la acción | 8% fijo | [2](#etapa-2--qué-cuenta-como-suba) |
+| Universo | Semiconductores, después software | 77 empresas del S&P 500, 7 por sector GICS, por volumen de 2005 | [3](#etapa-3--universo-de-un-sector-al-sp-500), [6](#etapa-6--cuántas-empresas-y-cuáles) |
+| Train y test | Fotos al azar, cada 5 días | Bloques de años sin velas compartidas; test 2023–2026 una sola vez | [4](#etapa-4--cómo-separar-train-y-test), [8](#etapa-8--pregunta-simplificada-período-y-cross-validation) |
+| Fuente de datos | `GOOGLEFINANCE` | `yfinance` en Colab | [5](#etapa-5--fuente-de-datos) |
+| Ventana | 60 velas diarias | 12 velas semanales | [8](#etapa-8--pregunta-simplificada-período-y-cross-validation) |
+| Foto | Con volumen | Sin volumen, 72×64 px en blanco y negro | [9](#etapa-9--cómo-se-dibuja-cada-foto) |
+| Cortes | Mismas fechas para todas las empresas | Desfasados por empresa, con purga en los bordes | [10](#etapa-10--cortes-desfasados-por-empresa) |
+| Red | Filtros 32/64/128, densa 64, dropout 0,3, sin pesos por clase, corte 0,7, 5 semillas | Filtros 8/16/32, densa 16, dropout 0,5, pesos por clase, corte 0,5, 3 semillas | [11](#etapa-11--arquitectura-acordada), [12](#etapa-12--iteraciones-del-modelo) |
+| Datasets de control | 6 velas que predecía 2 semanas | Color y 6 velas a 4 semanas, con las mismas fotos | [13](#etapa-13--datasets-para-poner-a-prueba-decisiones) |
 
 ---
 
@@ -24,6 +39,7 @@ Los números salen de precios ajustados de Yahoo Finance (`yfinance`), descargad
 2. **Suba frente al desvío del S&P 500.** Interesante, pero complejizaba la pregunta y el armado del dataset.
 3. **Más de 1 desvío de la volatilidad de la propia acción.** Igualaba la proporción de 1 entre empresas (de 14% a 23%), pero volvía la pregunta difícil de explicar y verificar.
 4. **Final: 8% fijo en 4 semanas.** Simple: cualquiera sabe qué cuenta como acierto. La diferencia de volatilidad entre empresas queda como limitación.
+- **Estable o baja = 0:** no comprar también es una decisión útil.
 
 ## Etapa 3 — Universo: de un sector al S&P 500
 
@@ -66,10 +82,11 @@ Los números salen de precios ajustados de Yahoo Finance (`yfinance`), descargad
 - **Período:** 2006 a octubre de 2026. 2005 se usa solo para elegir las empresas; al principio la primera foto usaba velas de 2005, y lo corregimos.
 - **Cross validation con 4 bloques de años** (2006–09 crisis, 2010–13 recuperación, 2014–17 calma, 2018–22 COVID y tasas): cada foto de 2006–2022 valida una vez y se ve si el modelo funciona igual en una crisis que en un mercado calmo.
 - **Test 2023–2026 aparte, usado una sola vez:** en la CV algunas vueltas entrenan con años posteriores a los que validan, así que solo el test simula el uso real.
+- **Métricas:** AUC, matriz de confusión y precisión contra la proporción de 1 de cada bloque. No accuracy: decir siempre "no sube" acierta ~86%.
 
 ## Etapa 9 — Cómo se dibuja cada foto
 
-- **72×64 px, píxel por píxel con numpy:** 12 velas × 6 px (5 de cuerpo + 1 de separación), mecha de 1 px. Con 3 px de cuerpo, hueca y rellena casi no se distinguían. matplotlib suavizaba bordes y agregaba grises sin información.
+- **72×64 px, píxel por píxel con numpy:** 12 velas × 6 px (5 de cuerpo + 1 de separación), mecha de 1 px (aproximadamente como Jiang et al.). Con 3 px de cuerpo, hueca y rellena casi no se distinguían. matplotlib suavizaba bordes y agregaba grises sin información.
 - **No 180×180 como en clase:** ese tamaño es para fotos reales; estirar un dibujo solo suma píxeles o lo borronea.
 - **Blanco y negro:** vela que sube hueca, que baja rellena. El color repite lo que ya muestra la forma (lo probamos después: etapa 13).
 - **Primero con volumen, después sin volumen:** la primera versión tenía el volumen en las 12 filas de abajo. Lo sacamos para estudiar solo la ubicación y la forma de las velas, y el precio pasó de 51 a 64 filas. Ejemplos de las primeras fotos generadas: [ejemplos_fotos.png](img/ejemplos_fotos.png).
@@ -81,6 +98,7 @@ Los números salen de precios ajustados de Yahoo Finance (`yfinance`), descargad
 - **Decisión:** cada empresa arranca en una semana distinta (0 a 15, ~5 empresas por desfase, al azar con semilla fija), y dentro de cada empresa sigue habiendo un corte cada 16 semanas.
 - **Purga:** se descartan las fotos que cruzan el borde entre dos bloques (288, ~6%), para que ningún período quede compartido.
 - **Resultado:** 4.871 fotos, ~190 semanas de corte distintas por bloque y entre 9,5% y 17,3% de etiquetas 1. Con otra semilla, la proporción de 1 de cada bloque cambia como mucho 3,4 puntos.
+- **Chequeos automáticos en los notebooks del dataset:** nada posterior al corte, sin fotos repetidas ni superpuestas, cada fecha en un solo bloque. Están detallados en [diseno.md](diseno.md#dónde-podría-haber-leakage-y-cómo-lo-evitamos).
 
 ## Etapa 11 — Arquitectura acordada
 
@@ -133,19 +151,14 @@ Curvas y Grad-CAM de la iteración 3 (corrida del 30/11): [curvas](img/curvas_12
 
 ## Etapa 14 — Resultado final
 
-| Dataset | AUC validación | AUC test 2023–2026 |
-|---|---|---|
-| 12 velas b/n | 0,576 | 0,516 |
-| 12 velas color | 0,579 | 0,518 |
-| 6 velas b/n | 0,554 | 0,509 |
-
-Curvas, matrices de confusión y Grad-CAM de la corrida final: [resultados/modelo_1/](../resultados/modelo_1/).
+La tabla de AUC de validación y test de los tres datasets está en [diseno.md](diseno.md#resultado). Curvas, matrices de confusión y Grad-CAM de la corrida final: [resultados/modelo_1/](../resultados/modelo_1/).
 
 - **Respuesta a la pregunta:** en validación la red le gana al azar por poco; en el test queda prácticamente en el azar, igual que la réplica de BSIC (0,517). Con ~900 fotos de test, el margen del AUC es de ±0,05.
 - **Por qué cae en el test:**
     - La época se eligió mirando la validación.
     - 2023–2026 fue un mercado alcista, distinto de los años de validación.
     - La señal es muy chica.
+- **La red aprende todo en la primera época y después memoriza:** la mejor época es la 1 en 12 y 6 velas (3 en color).
 - **Falsos positivos, el error más caro:** cuando dice "sube" acierta 17% a 18% de las veces, contra 16,4% de subas reales en el test. Quien sigue un "sube" equivocado pierde plata.
 - **Grad-CAM:** en los ejemplos, el rojo cae sobre las velas altas del principio y el fondo sin velas también pesa. Nuestra lectura es que la red mira dónde quedaron las velas (cuánto cayó), no su forma; Grad-CAM muestra dónde mira, no por qué.
 - **Regla de un solo número (sacada):** calculamos que "dónde cerró la última vela" daba un AUC parecido al de la red. No pudimos verificar ese cálculo, así que lo sacamos de la presentación.

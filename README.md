@@ -5,11 +5,8 @@ Trabajo final de Ciencia de Datos (Guntin y Bibulich). Una red convolutiva mira 
 - Para generar el dataset: [notebooks/dataset_12velas_bn.ipynb](notebooks/dataset_12velas_bn.ipynb)
 - Modelo 1 (CNN propia en los tres datasets): [notebooks/modelo_1_cnn_12velas_bn.ipynb](notebooks/modelo_1_cnn_12velas_bn.ipynb)
 - Resultados del modelo 1: [resultados/modelo_1/](resultados/modelo_1/)
-- Diseño vigente: [docs/diseno.md](docs/diseno.md)
-- Cómo llegamos a ese diseño: [docs/bitacora.md](docs/bitacora.md)
-- Resumen de las decisiones: [docs/resumen_decisiones.md](docs/resumen_decisiones.md)
-- Qué entra y qué sale del modelo, y control de leakage: [docs/flujo_datos.md](docs/flujo_datos.md)
-- La red, de la versión acordada a la final: [docs/arquitectura.md](docs/arquitectura.md)
+- Diseño vigente (pregunta, datos, flujo de datos y control de leakage, la red de la versión acordada a la final, evaluación y resultado): [docs/diseno.md](docs/diseno.md)
+- Cómo llegamos a ese diseño, con un resumen de las decisiones al principio: [docs/bitacora.md](docs/bitacora.md)
 
 ## Estructura
 
@@ -19,11 +16,8 @@ TP-Velas-Japonesas/
 ├── requirements.txt
 ├── config.yaml                 # resumen de los parámetros (período, ventana, horizonte, empresas, modelo 1)
 ├── docs/
-│   ├── diseno.md               # pregunta, definiciones, dataset, evaluación, benchmark
-│   ├── bitacora.md             # log de decisiones para el informe
-│   ├── resumen_decisiones.md   # las decisiones en una página
-│   ├── flujo_datos.md          # entrada/salida del modelo y control de leakage
-│   ├── arquitectura.md         # la CNN: versión inicial, final y por qué cambió
+│   ├── diseno.md               # pregunta, datos, fotos, flujo de datos y leakage, datasets, la CNN (inicial → final), evaluación, resultado
+│   ├── bitacora.md             # log de decisiones por etapa, con un resumen al principio
 │   └── img/                    # figuras de los docs
 ├── notebooks/                  # cada notebook tiene todo su código adentro (se corren en Colab)
 │   ├── dataset_12velas_bn.ipynb         # fotos de 12 velas en blanco y negro (principal)
